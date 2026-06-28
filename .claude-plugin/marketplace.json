@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "shopify-skill",
+  "description": "Claude Code plugins for Shopify theme development — preview, test, and manage Shopify themes locally.",
+  "owner": {
+    "name": "stan"
+  },
+  "plugins": [
+    {
+      "name": "shopify-theme-dev",
+      "description": "Launch a local Shopify theme preview with shopify theme dev. Resolves and persists the store name, starts the dev server, and reports the preview URL.",
+      "author": {
+        "name": "stan"
+      },
+      "category": "developer-tools",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/stanfordpeng/shopify-skill.git",
+        "path": "plugins/shopify-theme-dev",
+        "ref": "main"
+      }
+    }
+  ]
+}

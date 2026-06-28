@@ -1,0 +1,7 @@
+{
+  "name": "shopify-skill",
+  "description": "Skills for Shopify theme development — preview, test, and deploy theme changes locally.",
+  "author": {
+    "name": "stan"
+  }
+}
