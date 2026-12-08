@@ -40,7 +40,7 @@ Typical types for outdoor furniture: Lounge Sets, Sofas, Chairs, Tables, Coffee 
 |---|---|---|
 | Seat capacity | `2-4-seater`, `5-6-seater`, `7-plus-seater` | Use exactly the ranges the store's collections are built on (see the note below). |
 | Series / collection | `como`, `latour`, `spade`, `lisbon` | The product line name, lowercase. Sets that combine two series get both tags. |
-| Material | `aluminium`, `rope`, `teak`, `stone`, `textilene` | Main visible materials only, usually 1–2, not every component. |
+| Material | `aluminium`, `rope`, `teak`, `ceramic`, `textilene` | Main visible materials only, usually 1–2, not every component. |
 | Colour (optional) | `charcoal`, `white` | Only if the store filters or builds collections by colour. |
 | Operational | `clearance`, `vic-clearance`, `qld-clearance`, `presale` | Campaign and location flags that drive a live collection or page. Remove them when the campaign ends. |
 
@@ -141,8 +141,9 @@ HTML hygiene:
 
 ## 9. Other fields
 
+- **Ceramic, not stone**: sintered-stone tops are called *ceramic*, in titles, tags and `custom.material`. The description may add "sintered stone" as detail. `stone` is a legacy value.
 - **Title**: Title Case, including series names (`La Tour`, not `LA TOUR`), in the same order as similar products in the store (series, seats, function, material, size, colour).
-- **Metafield values** used by collections or filters (e.g. `custom.material`): same format as tags, lowercase and one spelling, using the values the collection rules expect (`["aluminium","stone"]`, never `["Aluminium","Stone"]` or `ceramic` when the collection is Stone). Rule matching may ignore case, but filters and badges show each spelling separately.
+- **Metafield values** used by collections or filters (e.g. `custom.material`): same format as tags, lowercase and one spelling, using the values the collection rules expect (`["aluminium","ceramic"]`, never `["Aluminium","Ceramic"]`, and not a synonym such as `stone` for ceramic). Rule matching may ignore case, but filters and badges show each spelling separately.
 - **Status**: keep `DRAFT` until the review passes.
 - **Price / compare-at**: compare-at, if set, must be higher than price.
 - **Barcode / GTIN, weight**: nice to have (feeds and shipping). Mention them as suggestions only.
