@@ -38,6 +38,13 @@ TYPE_WORDS = {
 }
 TYPE_QUALIFIERS = {"outdoor", "indoor", "garden", "sun", "dining", "lounge", "coffee"}
 PLACEHOLDER_RE = re.compile(r"\b(lorem|ipsum|tbc|tbd|xxx+|placeholder|todo)\b", re.I)
+# Template sections (SOP §4). A section counts if it's a heading or a "Label:" line.
+SECTIONS = {
+    "Key Features": r"key\s+features|features",
+    "Materials & Care": r"materials?(?:\s*(?:&|and)\s*care)?|care",
+    "Dimensions": r"dimensions?",
+}
+INCLUDED = r"what.?s\s+included|in\s+the\s+box|includes"
 SET_HINT_RE = re.compile(r"\bset\b|\s&\s|\bwith\b.*\b(table|chairs?|ottoman)\b|\bpiece\b|\bpcs?\b", re.I)
 SKU_PART_LINE = re.compile(r"^\s*(\d+)\s*[*x×]\s*(\S.*?)\s*$", re.I)
 SEO_TITLE_MAX = 70
@@ -348,6 +355,19 @@ class Auditor:
         if PLACEHOLDER_RE.search(text):
             f.append(self.find("blocker", "description",
                                f"Placeholder text: '{PLACEHOLDER_RE.search(text).group(0)}'", "Replace with real content"))
+        heads = " | ".join(dp.headings)
+
+        def has(rx):
+            return re.search(rx, heads, re.I) or re.search(rf"(?:^|\s)(?:{rx})\s*:", text, re.I)
+        missing = [name for name, rx in SECTIONS.items() if not has(rx)]
+        is_set = bool(SET_HINT_RE.search(p["title"])) or any(
+            v.get("requiresComponents") for v in p["variants"]["nodes"])
+        if is_set and not has(INCLUDED):
+            missing.insert(0, "What's Included")
+        if missing:
+            f.append(self.find("should-fix", "description",
+                               f"Doesn't follow the description template (SOP §4): no {', '.join(missing)}",
+                               "Rewrite using references/description-template.html"))
         intro_words = len(" ".join(dp.intro_chunks).split())
         if dp.headings and intro_words > INTRO_WORDS_MAX:
             f.append(self.find("suggestion", "description", f"Intro is {intro_words} words (aim ≤ ~120)",

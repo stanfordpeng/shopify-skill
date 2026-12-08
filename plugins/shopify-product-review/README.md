@@ -43,7 +43,7 @@ The skill will:
 - A recent Shopify CLI with `shopify store` commands (tested with 4.9.4) (`npm install -g @shopify/cli@latest`)
 - One-time auth per store:
   `shopify store auth --store <store>.myshopify.com --scopes read_products,read_inventory,read_orders,read_locations`
-- Python 3 (`openpyxl` only if you pass `.xlsx` stock sheets)
+- Python 3 (`openpyxl` only if you pass `.xlsx` stock sheets; supplier `.xls` files need `xlrd` to read)
 
 ## Tests
 

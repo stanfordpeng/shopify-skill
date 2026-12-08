@@ -1,6 +1,6 @@
 ---
 name: shopify-product-review
-description: Review (audit / QA / check) Shopify product listings before or after staff upload them — product type, vendor, tags, collections, SEO title/description/handle, customer-facing description HTML (broken images and links, structure, accuracy), inventory per location against a stock sheet, and multi-part SKU metafields (custom.sku_parts) against a packing list or supplier invoice. Uses the Shopify CLI (`shopify store execute`) read-only, reports findings by severity, and only changes the store after explicit approval. Use this whenever someone asks to review, check, audit, QA, proofread, tidy up or "make sure it's right" for one or more Shopify products, new uploads, a supplier container/shipment just listed, messy tags/types/vendors, stock that doesn't match, or wants to enforce a product listing SOP — even if they don't say "review skill".
+description: Review (audit / QA / check) Shopify product listings before or after staff upload them — product type, vendor, tags, collections, SEO title/description/handle, customer-facing description HTML (broken images and links, structure, accuracy), inventory per location against a stock sheet, and multi-part SKU metafields (custom.sku_parts) against a packing list or supplier invoice. Uses the Shopify CLI (`shopify store execute`) read-only, reports findings product by product with admin links, and only changes the store after explicit approval. Use this whenever someone asks to review, check, audit, QA, proofread, tidy up or "make sure it's right" for one or more Shopify products, new uploads, a supplier container/shipment just listed, messy tags/types/vendors, stock that doesn't match, or wants to enforce a product listing SOP — even if they don't say "review skill".
 version: 1.0.0
 ---
 
@@ -67,7 +67,7 @@ shopify store execute -s <STORE> --no-input -j \
 
 Search syntax examples: `title:Como*`, `sku:CAAS602*`, `created_at:>2026-12-01`, `status:draft`, `vendor:'Garden Art'`, `product_type:'Outdoor Chairs'`, or combinations joined with `OR`. If `pageInfo.hasNextPage` is true, run again with `"after": "<endCursor>"` and save each page to its own file. The audit script accepts several files.
 
-Also fetch the store's **conventions snapshot** (all product types, vendors, tags and smart-collection rules). The audit needs it to spot near-duplicates and orphan tags. Use the queries in `references/graphql.md`.
+Also fetch the store's **conventions snapshot** (all product types, vendors, tags, collections with their rules, and locations) with `assets/conventions.graphql`, no variables. The audit needs it to spot near-duplicates and orphan tags, and you need it in Step 5 to check collections.
 
 ## Step 4 — Run the automated audit
 
@@ -76,11 +76,11 @@ python3 "$SKILL_DIR/scripts/audit_products.py" <tmp>/products*.json \
   --conventions <tmp>/conventions.json \
   [--stock stock.csv|stock.xlsx] [--location "Gold Coast Store"] \
   [--check-links] [--base-url https://www.<storefront-domain>] \
-  --store <store-handle-or-myshopify-domain> \
+  --store <STORE>.myshopify.com \
   --out <tmp>/audit.json [--csv <tmp>/review.csv]
 ```
 
-The script runs the mechanical checks so you don't have to eyeball them. These cover required fields, vendor and type casing variants, tag hygiene, tags that duplicate the product type, handle vs. title, SEO lengths and truncation, broken images and links (`--check-links` makes HTTP requests), missing alt text, missing SKUs, `sku_parts` presence and format, and stock vs. the sheet. Run `--help` for all options. It prints findings per product (with the admin link when `--store` is given, using the same store as `-s` in Step 3), then a "Repeated across products" list of checks that hit several products, with the products named. `--out` writes the same as JSON, and `--csv` writes one row per finding.
+The script runs the mechanical checks so you don't have to eyeball them. These cover required fields, vendor and type casing variants, tag hygiene, tags that duplicate the product type, handle vs. title, SEO lengths and truncation, broken images and links (`--check-links` makes HTTP requests), missing alt text, missing SKUs, `sku_parts` presence and format, and stock vs. the sheet. Run `--help` for all options. It prints findings per product (with an admin link when `--store` is given: use the same myshopify domain as `-s` in Step 3, not the admin URL's store name, which can differ), then a "Repeated across products" list of checks that hit several products, with the products named. `--out` writes the same as JSON, and `--csv` writes one row per finding.
 
 Treat the script's output as leads, not verdicts. For example, a "tag duplicates type" finding may be a deliberate operational tag. Confirm each finding against the SOP before you report it.
 
@@ -124,37 +124,37 @@ For larger reviews (more than about 10 products, or when staff will tick items o
 An example shape for a typical batch review. Adapt it, don't fill it in:
 
 ```markdown
-# Product review — GardenArt — 8 Dec 2026
-9 drafts uploaded 1 Dec · checked against invoice 26V206 and loading list
+# Product review — <Store> — <date>
+6 drafts uploaded <date> · checked against invoice <no.> and its packing list
 
-**3 blockers, 2 questions, 14 should-fix.** All 9 have empty SEO fields. The 5 tables use a type that keeps them out of the Outdoor Tables collection.
+**2 blockers, 1 question, 11 should-fix.** All 6 have empty SEO fields. The 3 tables use a type that keeps them out of the Outdoor Tables collection.
 
 ## Fix in bulk
-- **Type `Outdoor Dining Table` → `Outdoor Tables`** (the collection rule is type = Outdoor Tables): [Tulip 160](…), [La Tour 260](…), [Artimes](…), …
-- **SEO title and description empty**: all 9. Suggested values are in each product's section below.
+- **Type `Outdoor Dining Table` → `Outdoor Tables`** (the collection rule is type = Outdoor Tables): [Example Ceramic Table 200](…), [Example Teak Table 180](…), [Example Round Table 120](…)
+- **SEO title and description empty**: all 6. Suggested values are in each product's section below.
 
 ## By product
-### [Tulip Ceramic Dining Table 160](admin link) · CBT596D
+### [Example Ceramic Dining Table 200 cm](admin link) · EX-T200
 - 🔴 Height says 75 cm; invoice says 74 cm → change to `74 cm`
-- 🟠 Tags `outdoor-table`, `dining-chair` restate the type → remove
+- 🟠 Tags `dining-table`, `outdoor-table` restate the type → remove
 …
-### [Luis Sling Chair](admin link) · CBC310
+### [Example Sling Dining Chair](admin link) · EX-C10
 …
 
 ## Questions for you
-- [Adele Footrest](…) · ADL-FR: not on the invoice. How many are in stock?
+- [Example Footrest](…) · EX-F1: not on the invoice. How many are in stock?
 
 ## Proposed changes
-1. Tulip 160: description height 75 → 74 cm
+1. Example Ceramic Table 200: description height 75 → 74 cm
 2. …
 ```
 
 Severity guide:
 - **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image.
-- **Should fix**: tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description far from the template.
-
-The script rates by what's live. When the user is about to publish drafts, judge as if they were live: a draft with no images is then a blocker.
+- **Should fix**: tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description not following the template.
 - **Suggestion**: copy polish, verbosity, nice-to-have metadata (barcode, standard category).
+
+The script rates by what's live. When the user is about to publish drafts, judge them as if they were live: a draft with no images is then a blocker.
 
 ## Step 7 — Apply fixes (only with approval)
 
@@ -175,4 +175,4 @@ Never bulk-rewrite tags or types across the whole store without the user explici
 - `references/graphql.md`: conventions snapshot, locations, collection rules, and fix mutations.
 - `references/store-notes.md`: what's known about the current stores (GardenArt, Overstock Furniture, Jardin de Chloé). These are examples, not limits.
 - `scripts/audit_products.py`: the automated checks.
-- `assets/products.graphql`, `assets/orders.graphql`: saved query files.
+- `assets/products.graphql`, `assets/conventions.graphql`, `assets/orders.graphql`: saved query files.

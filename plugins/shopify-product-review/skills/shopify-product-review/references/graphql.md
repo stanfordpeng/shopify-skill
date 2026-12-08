@@ -32,16 +32,16 @@ Bundle component stock isn't in `products.graphql` (it would exceed the cost lim
 
 `productTypes`, `productVendors` and `productTags` return at most 250 values. That's fine for these stores. If a list comes back with exactly 250, mention it and paginate.
 
-## Collections that depend on a tag or type
+## Collections that depend on a tag, type or metafield value
 
-Before you propose renaming or removing a tag or type, find the smart collections whose rules reference it (from the conventions snapshot):
+Before you propose renaming or removing a tag, type or metafield value, find the smart collections whose rules reference it (from the conventions snapshot). Rules on metafields show the field in `conditionObject.metafieldDefinition`.
 
 ```python
 uses = [c["handle"] for c in conv["collections"]["nodes"]
-        if c["ruleSet"] and any(r["condition"] == value for r in c["ruleSet"]["rules"])]
+        if c["ruleSet"] and any(r["condition"].lower() == value.lower() for r in c["ruleSet"]["rules"])]
 ```
 
-Renaming a tag or type that a rule depends on empties that collection, and any menu item that links to it. The safe order is: add the new value to the products → update the collection rule (`collectionUpdate` with a new `ruleSet`) → check the product count is unchanged → remove the old value.
+Renaming a value that a rule depends on empties that collection, and any menu item that links to it. The safe order is: add the new value to the products → update the collection rule (`collectionUpdate` with a new `ruleSet`) → check the product count is unchanged → remove the old value.
 
 ## Fix mutations
 
@@ -126,4 +126,4 @@ mutation { urlRedirectCreate(urlRedirect: {path: "/products/old-handle", target:
 - **No inventory history API.** Adjustment history is only in Admin (variant → Inventory → *View adjustment history*).
 - `inventoryLevels.quantities(names: [...])`: `available` = on_hand − committed − reserved. Compare the user's physical count with `on_hand`, not `available`.
 - `search query` syntax: wrap multi-word values in single quotes (`product_type:'Outdoor Chairs'`). `title:` is a prefix/word match, so use `*` for prefixes.
-- Smart collection rule sets are all-AND or all-OR (`appliedDisjunctively`). A collection can't express "type X AND (tag A OR tag B)". This is why range tags like `2-4-seater` exist.
+- Smart collection rule sets are all-AND or all-OR (`appliedDisjunctively`). A collection can't express "type X AND (tag A OR tag B)". This is why tag-based stores need range tags like `2-4-seater`; number metafields with less-than / greater-than avoid it.

@@ -32,13 +32,13 @@ Typical types for outdoor furniture: Lounge Sets, Sofas, Chairs, Tables, Coffee 
 
 **Why:** a smart collection like "product type = Outdoor Chairs" stays correct forever, with no tagging effort. Every extra spelling silently drops products out of it.
 
-## 2. Tags: secondary attributes only
+## 2. Tags and metafields: secondary attributes only
 
-**Rule:** Tags carry *secondary* facts that are useful for collections and filters. Each tag belongs to one of these classes:
+**Rule:** Secondary facts (seats, series, material, colour, campaign flags) are useful for collections and filters. A store can keep them in **tags** or in **product metafields** (e.g. `custom.material`, `custom.table_seating_num`). Either is fine: follow what the store's collection rules use, and don't record the same fact both ways unless something uses both. The rules below apply to both: one small vocabulary, one spelling, nothing that restates the type. Each value belongs to one of these classes:
 
 | Class | Examples | Notes |
 |---|---|---|
-| Seat capacity | `2-4-seater`, `5-6-seater`, `7-plus-seater` | Use exactly the ranges the store's collections are built on (see the note below). |
+| Seat capacity | tags `2-4-seater`, `5-6-seater`; or a number metafield (`custom.table_seating_num` = `8`) | Match how the store's seat collections are built (see the note below). |
 | Series / collection | `como`, `latour`, `spade`, `lisbon` | The product line name, lowercase. Sets that combine two series get both tags. |
 | Material | `aluminium`, `rope`, `teak`, `ceramic`, `textilene` | Main visible materials only, usually 1–2, not every component. |
 | Colour (optional) | `charcoal`, `white` | Only if the store filters or builds collections by colour. |
@@ -56,7 +56,7 @@ Format (Shopify recommends letters, numbers and hyphens only):
 
 **Which duplicate is "live"?** Before you call a tag redundant, check the store's smart-collection rules. The tag a rule references is the one doing work. At Overstock Furniture, for example, the *material* collections are built on `material-aluminium`, so it's the plain `aluminium` that is dead weight today. Report the target standard, but recommend the safe migration order: add the new tag → repoint the collection rule → check the counts → remove the old tag. Never just delete a tag a rule uses.
 
-**Seat-capacity note:** a smart collection's conditions are either *all* AND or *all* OR. "Type = Lounge Sets AND (1 OR 2 OR 3 seater)" is impossible, so a "1–3 Seater Lounge Sets" collection needs a single range tag (`1-3-seater`) to AND with the type. Seat tags should therefore mirror the collection ranges the store actually uses. Don't add both exact and range tags.
+**Seat-capacity note:** a smart collection's conditions are either *all* AND or *all* OR. "Type = Lounge Sets AND (1 OR 2 OR 3 seater)" is impossible with tags, so tag-based seat collections need one range tag (`1-3-seater`) that mirrors the store's ranges. A number metafield avoids this, because rules can use less-than / greater-than (GardenArt: `sofa_seating_num` < 4). Either way, an empty value means the product is missing from every seat collection.
 
 **Why:** the owner wants tags to be a small, predictable vocabulary, so that building a collection or menu item is "pick type + one tag", and so the tag list in admin stays readable.
 
@@ -151,7 +151,7 @@ HTML hygiene:
 ## 10. Pre-publish checklist
 
 - [ ] Product type from the controlled list; vendor spelled correctly
-- [ ] Tags: only seats / series / material / (colour) / operational, GardenArt format, nothing restating the type
+- [ ] Tags / metafields: only seats / series / material / (colour) / operational, lowercase, nothing restating the type; every field a collection rule uses is filled in
 - [ ] Standard product category set
 - [ ] Description follows the template; facts match the title and packing list; all images and links load
 - [ ] Every variant has a unique SKU; multi-part items have `custom.sku_parts` matching the packing list
