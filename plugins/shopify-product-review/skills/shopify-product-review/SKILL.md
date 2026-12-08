@@ -109,19 +109,19 @@ Compare `expected_on_hand` with Shopify's `on_hand` for that location. Without t
 
 ## Step 6 — Report
 
-The report is a work list for the person who will fix the listings, usually staff working in Shopify admin one product at a time. Shape it around that job. There's no fixed template: a 2-product stock check, a 40-product container upload and a store-wide tag clean-up need different reports. These rules always apply:
+The report is a work list for the person who will fix the listings. Shape it around that job. There's no fixed format: a 2-product stock check, a 40-product container upload and a store-wide tag clean-up need different reports. Organise it by product, by issue, or a mix, whichever makes the fixes easiest. For example, list common issues once with their products, then give product sections only for what's specific to each.
 
-1. **Every finding names its product and links to it.** Use the admin link (`admin_url` from the audit) as the product name's link. Add the SKU when several products have similar names (colour or size variants). Never report a count without names, like "SEO title empty (9/9)". Write "all 9 products", or list them.
-2. **Someone fixing one product should find everything for it in one place.** Usually that means one section per product with blockers first. A long-tail product with nothing urgent can be a single line.
-3. **Show repeated problems once, with the products listed.** If the same issue affects several products ("all 4 Lisbon tables use type `Outdoor Dining Table`"), say it once, explain why it matters, and list or link the products. Staff can then fix it in bulk (Admin → Products → filter → bulk edit). The audit's "Repeated across products" output is a starting point. Merge or split those groups where that reads better.
-4. **Lead with what matters.** Start with a 2–3 line summary: how many products, how many must be fixed before going live, and the main pattern. Then blockers. Then everything else. Suggestions can be brief or moved to the CSV.
-5. **Problems are specific; fixes are exact.** Quote the bad value and give the new value (`Outdoor Tables`, not "fix the type"). Say what goes wrong for the customer or the store if it isn't fixed ("drops out of the Outdoor Tables collection"), because that's how staff decide what to do first.
-6. **Questions are separate.** Put anything you need from the user (stock, packing list, which spelling to standardise on) in its own short list, each item linked to its product.
-7. **End with the proposed changes**: numbered and grouped by product, so the user can approve them by number ("do 1–5, skip 6").
+What always matters:
+
+1. **It's clear which products each issue affects.** Name the products under the issue, or put the issue under the product. Never give a bare count like "SEO title empty (9/9)": write "all 9 products", or list them. Link product names to admin (`admin_url` from the audit) where it helps staff jump straight to the fix. Add the SKU when names are similar.
+2. **Lead with what matters.** Start with a short summary: how many products, what must be fixed before going live, and the main patterns. Suggestions can be brief or left to the CSV.
+3. **Problems are specific; fixes are exact.** Quote the bad value and give the new value (`Outdoor Tables`, not "fix the type"). Say what goes wrong if it isn't fixed ("drops out of the Outdoor Tables collection"), because that's how staff decide what to do first.
+4. **Questions are separate** from findings, so the user sees what you need from them.
+5. **End with numbered proposed changes**, so the user can approve them by number ("do 1–5, skip 6").
 
 For larger reviews (more than about 10 products, or when staff will tick items off), also save the audit's `--csv` file next to the report. It has one row per finding with the product, admin link, SKUs, severity and fix. Mention it in chat, and keep the chat summary to the top issues.
 
-An example shape for a typical batch review. Adapt it, don't fill it in:
+One possible shape for a batch review, mixing common issues with per-product notes. Adapt it, don't fill it in:
 
 ```markdown
 # Product review — <Store> — <date>

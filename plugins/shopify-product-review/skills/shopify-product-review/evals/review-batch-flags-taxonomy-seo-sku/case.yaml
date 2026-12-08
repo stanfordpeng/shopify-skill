@@ -1,10 +1,9 @@
 schema_version: "1.1"
 name: review-batch-flags-taxonomy-seo-sku
 expected_outcome: |
-  review.md is a fix list grouped so staff can work product by product. It
-  opens with a summary, ties every finding to a named product, states
-  repeated issues once with the products listed, and ends with numbered
-  proposed changes. It catches the real issues in
+  review.md is a fix list that opens with a summary, makes clear which
+  products each issue affects (grouped by product, by issue or both), and
+  ends with numbered proposed changes. It catches the real issues in
   the four products: the SKU TAGG958.T152 shared by two different Lisbon
   tables, the two <img> tags with no src in the Como Outdoor Lounge Set,
   duplicate prefixed/unprefixed tags and function tags that restate the
