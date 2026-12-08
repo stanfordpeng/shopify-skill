@@ -204,6 +204,14 @@ class Auditor:
             self.link_cache[url] = check_url(url)
         return self.link_cache[url]
 
+    def admin_url(self, gid):
+        store = (self.args.store or "").strip().lower()
+        store = re.sub(r"^https?://", "", store).split("/")[0]
+        store = store.removesuffix(".myshopify.com")
+        if not store:
+            return None
+        return f"https://admin.shopify.com/store/{store}/products/{gid.rsplit('/', 1)[-1]}"
+
     def audit(self, products):
         results = []
         sku_count = Counter(v["sku"] for p in products for v in p["variants"]["nodes"] if v.get("sku"))
@@ -217,6 +225,8 @@ class Auditor:
             f += self.check_variants(p, sku_count)
             results.append({
                 "id": p["id"], "title": p["title"], "handle": p["handle"], "status": p.get("status"),
+                "admin_url": self.admin_url(p["id"]), "storefront_url": p.get("onlineStoreUrl"),
+                "skus": [v["sku"] for v in p["variants"]["nodes"] if v.get("sku")],
                 "productType": p.get("productType"), "vendor": p.get("vendor"), "tags": p.get("tags", []),
                 "findings": f,
             })
@@ -270,7 +280,7 @@ class Auditor:
                 f.append(self.find("should-fix", "tags", f"Tag not lowercase-hyphenated: '{t}'",
                                    f"Use '{slugify(t)}'"))
             used_by = self.tag_rules(t)
-            note = f" (but collection rule(s) use it: {used_by} — migrate rule first)" if used_by else ""
+            note = f" (but collection rules use it: {used_by} — migrate rule first)" if used_by else ""
             for pre in TAG_PREFIXES:
                 if t.lower().startswith(pre):
                     bare = t.lower()[len(pre):]
@@ -539,6 +549,42 @@ class Auditor:
 SEV_ORDER = {"blocker": 0, "needs-input": 1, "should-fix": 2, "suggestion": 3}
 
 
+def issue_kind(fi):
+    """Rough grouping key: the finding with its product-specific values blanked out."""
+    s = re.sub(r"\s*\([^)]*\)", "", fi["problem"])
+    s = re.sub(r"(?<!\w)'[^']*'(?!\w)|\"[^\"]*\"|\[[^\]]*\]", "…", s)
+    s = re.sub(r"https?://\S+|\d+", "#", s.split(":")[0] if ": " in s else s)
+    return (fi["severity"], fi["field"], s.strip())
+
+
+def repeated_issues(results, min_products=2):
+    groups = defaultdict(list)
+    for r in results:
+        for fi in r["findings"]:
+            key = issue_kind(fi)
+            if r not in groups[key]:
+                groups[key].append(r)
+    rows = [{"severity": k[0], "field": k[1], "issue": k[2],
+             "products": [{"title": r["title"], "admin_url": r["admin_url"]} for r in rs]}
+            for k, rs in groups.items() if len(rs) >= min_products]
+    return sorted(rows, key=lambda x: (SEV_ORDER[x["severity"]], -len(x["products"])))
+
+
+def write_csv(path, results):
+    cols = ["product", "admin_url", "storefront_url", "handle", "status", "skus",
+            "severity", "field", "problem", "fix"]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        for r in results:
+            for fi in sorted(r["findings"], key=lambda x: SEV_ORDER[x["severity"]]):
+                w.writerow({"product": r["title"], "admin_url": r["admin_url"] or "",
+                            "storefront_url": r["storefront_url"] or "", "handle": r["handle"],
+                            "status": r["status"], "skus": " ".join(r["skus"]),
+                            "severity": fi["severity"], "field": fi["field"],
+                            "problem": fi["problem"], "fix": fi["fix"]})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("products", nargs="+", help="JSON output(s) of assets/products.graphql")
@@ -550,7 +596,10 @@ def main():
     ap.add_argument("--own-domain", action="append", help="Storefront host(s) treated as internal (repeatable)")
     ap.add_argument("--dead-domain", action="append", default=["www.stanp23.sg-host.com", "stanp23.sg-host.com"],
                     help="Known retired hosts (repeatable)")
+    ap.add_argument("--store", help="Store handle or domain (e.g. wchqq3-rr or wchqq3-rr.myshopify.com) "
+                                    "so findings carry an admin link to each product")
     ap.add_argument("--out", help="Write findings JSON here")
+    ap.add_argument("--csv", help="Write one row per finding (product, admin link, SKUs, severity, fix) here")
     args = ap.parse_args()
 
     products = load_products(args.products)
@@ -559,10 +608,13 @@ def main():
     unmatched = aud.audit_stock(products, read_stock(args.stock), results) if args.stock else []
 
     totals = Counter(fi["severity"] for r in results for fi in r["findings"])
+    repeated = repeated_issues(results)
     report = {"products_reviewed": len(results), "totals": dict(totals),
-              "unmatched_stock_rows": unmatched, "products": results}
+              "unmatched_stock_rows": unmatched, "repeated_issues": repeated, "products": results}
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False))
+    if args.csv:
+        write_csv(args.csv, results)
 
     print(f"Reviewed {len(results)} products: " +
           ", ".join(f"{totals.get(s, 0)} {s}" for s in SEV_ORDER))
@@ -570,9 +622,20 @@ def main():
         if not r["findings"]:
             print(f"\n✓ {r['title']}")
             continue
-        print(f"\n■ {r['title']}  [{r['status']}] type='{r['productType']}' vendor='{r['vendor']}'")
+        print(f"\n■ {r['title']}  [{r['status']}] type='{r['productType']}' vendor='{r['vendor']}'"
+              f" skus={','.join(r['skus']) or '-'}")
+        if r["admin_url"]:
+            print(f"  {r['admin_url']}")
         for fi in sorted(r["findings"], key=lambda x: SEV_ORDER[x["severity"]]):
             print(f"  - {fi['severity']:<11} {fi['field']:<16} {fi['problem']}" + (f"  → {fi['fix']}" if fi["fix"] else ""))
+    if repeated:
+        print("\nRepeated across products (same check, values blanked):")
+        for g in repeated:
+            names = ("all " + str(len(results))) if len(g["products"]) == len(results) else \
+                "; ".join(x["title"] for x in g["products"])
+            print(f"  - {g['severity']:<11} {g['field']:<16} {g['issue']}  ← {names}")
+    if not args.store:
+        print("\n(no --store given: findings have no admin links)")
     if unmatched:
         print("\nStock rows not matched:")
         for u in unmatched:

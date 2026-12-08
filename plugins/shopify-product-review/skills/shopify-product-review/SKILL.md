@@ -76,10 +76,11 @@ python3 "$SKILL_DIR/scripts/audit_products.py" <tmp>/products*.json \
   --conventions <tmp>/conventions.json \
   [--stock stock.csv|stock.xlsx] [--location "Gold Coast Store"] \
   [--check-links] [--base-url https://www.<storefront-domain>] \
-  --out <tmp>/audit.json
+  --store <store-handle-or-myshopify-domain> \
+  --out <tmp>/audit.json [--csv <tmp>/review.csv]
 ```
 
-The script runs the mechanical checks so you don't have to eyeball them. These cover required fields, vendor and type casing variants, tag hygiene, tags that duplicate the product type, handle vs. title, SEO lengths and truncation, broken images and links (`--check-links` makes HTTP requests), missing alt text, missing SKUs, `sku_parts` presence and format, and stock vs. the sheet. Run `--help` for all options. It prints a readable summary and writes JSON findings.
+The script runs the mechanical checks so you don't have to eyeball them. These cover required fields, vendor and type casing variants, tag hygiene, tags that duplicate the product type, handle vs. title, SEO lengths and truncation, broken images and links (`--check-links` makes HTTP requests), missing alt text, missing SKUs, `sku_parts` presence and format, and stock vs. the sheet. Run `--help` for all options. It prints findings per product (with the admin link when `--store` is given, using the same store as `-s` in Step 3), then a "Repeated across products" list of checks that hit several products, with the products named. `--out` writes the same as JSON, and `--csv` writes one row per finding.
 
 Treat the script's output as leads, not verdicts. For example, a "tag duplicates type" finding may be a deliberate operational tag. Confirm each finding against the SOP before you report it.
 
@@ -105,41 +106,50 @@ Compare `expected_on_hand` with Shopify's `on_hand` for that location. Without t
 
 ## Step 6 — Report
 
-Use this structure. Group findings so the person who fixes them can work through the list.
+The report is a work list for the person who will fix the listings, usually staff working in Shopify admin one product at a time. Shape it around that job. There's no fixed template: a 2-product stock check, a 40-product container upload and a store-wide tag clean-up need different reports. These rules always apply:
+
+1. **Every finding names its product and links to it.** Use the admin link (`admin_url` from the audit) as the product name's link. Add the SKU when several products have similar names (colour or size variants). Never report a count without names, like "SEO title empty (9/9)". Write "all 9 products", or list them.
+2. **Someone fixing one product should find everything for it in one place.** Usually that means one section per product with blockers first. A long-tail product with nothing urgent can be a single line.
+3. **Show repeated problems once, with the products listed.** If the same issue affects several products ("all 4 Lisbon tables use type `Outdoor Dining Table`"), say it once, explain why it matters, and list or link the products. Staff can then fix it in bulk (Admin → Products → filter → bulk edit). The audit's "Repeated across products" output is a starting point. Merge or split those groups where that reads better.
+4. **Lead with what matters.** Start with a 2–3 line summary: how many products, how many must be fixed before going live, and the main pattern. Then blockers. Then everything else. Suggestions can be brief or moved to the CSV.
+5. **Problems are specific; fixes are exact.** Quote the bad value and give the new value (`Outdoor Tables`, not "fix the type"). Say what goes wrong for the customer or the store if it isn't fixed ("drops out of the Outdoor Tables collection"), because that's how staff decide what to do first.
+6. **Questions are separate.** Put anything you need from the user (stock, packing list, which spelling to standardise on) in its own short list, each item linked to its product.
+7. **End with the proposed changes**: numbered and grouped by product, so the user can approve them by number ("do 1–5, skip 6").
+
+For larger reviews (more than about 10 products, or when staff will tick items off), also save the audit's `--csv` file next to the report. It has one row per finding with the product, admin link, SKUs, severity and fix. Mention it in chat, and keep the chat summary to the top issues.
+
+An example shape for a typical batch review. Adapt it, don't fill it in:
 
 ```markdown
-# Product review — <Store name> — <date>
-Scope: <what was reviewed> · Inputs: <stock sheet / packing list used, or "none provided">
+# Product review — GardenArt — 8 Dec 2026
+9 drafts uploaded 1 Dec · checked against invoice 26V206 and loading list
 
-## Summary
-<n> products reviewed · <b> blockers · <s> should-fix · <n> suggestions
-<one or two sentences on the main patterns, e.g. "Most issues are redundant tags; stock is correct.">
+**3 blockers, 2 questions, 14 should-fix.** All 9 have empty SEO fields. The 5 tables use a type that keeps them out of the Outdoor Tables collection.
 
-## Blockers (fix before the product goes live / stays live)
-| Product | Field | Problem | Fix |
-|---|---|---|---|
+## Fix in bulk
+- **Type `Outdoor Dining Table` → `Outdoor Tables`** (the collection rule is type = Outdoor Tables): [Tulip 160](…), [La Tour 260](…), [Artimes](…), …
+- **SEO title and description empty**: all 9. Suggested values are in each product's section below.
 
-## Should fix
-| Product | Field | Problem | Fix |
+## By product
+### [Tulip Ceramic Dining Table 160](admin link) · CBT596D
+- 🔴 Height says 75 cm; invoice says 74 cm → change to `74 cm`
+- 🟠 Tags `outdoor-table`, `dining-chair` restate the type → remove
+…
+### [Luis Sling Chair](admin link) · CBC310
+…
 
-## Suggestions
-- …
-
-## Needs your input
-- <questions you couldn't resolve: unclear stock, missing packing list, which type to standardise on>
+## Questions for you
+- [Adele Footrest](…) · ADL-FR: not on the invoice. How many are in stock?
 
 ## Proposed changes
-<numbered list of the exact field changes you would make if approved>
+1. Tulip 160: description height 75 → 74 cm
+2. …
 ```
 
 Severity guide:
-- **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image.
+- **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image (or any product with no image when the review is a pre-publish check).
 - **Should fix**: tag hygiene, inconsistent vendor or type casing, handle or SEO mismatch, dead links, missing alt text, missing description sections.
 - **Suggestion**: copy polish, verbosity, nice-to-have metadata (barcode, standard category).
-
-Keep each "Problem" cell short and specific: quote the bad value. Each "Fix" should be the exact new value, not "update the tags".
-
-If the review covers more than about 10 products, put the full tables in a Markdown or CSV file and keep the summary in chat.
 
 ## Step 7 — Apply fixes (only with approval)
 

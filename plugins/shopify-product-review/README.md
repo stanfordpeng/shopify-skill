@@ -35,7 +35,7 @@ The skill will:
 2. Ask which products to review, and for the stock sheet and packing list if needed
 3. Fetch the data read-only (`shopify store execute`) and run `scripts/audit_products.py`
 4. Review what a script can't judge (accuracy, taxonomy fit, `sku_parts` vs. packing list)
-5. Report findings by severity, with exact fixes
+5. Report findings product by product, each linked to the product in Shopify admin, with exact fixes and repeated issues grouped for bulk fixing
 6. Apply fixes **only after you approve them**, with redirects for handle changes and compare-and-set for stock
 
 ## Requirements
