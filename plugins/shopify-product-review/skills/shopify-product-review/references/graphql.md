@@ -19,7 +19,7 @@ The CLI writes the `data` object directly (e.g. `{"products": {...}}`), without 
 
 | File | Use | Variables |
 |---|---|---|
-| `products.graphql` | Products under review, with variants, inventory per location, `sku_parts`, media, SEO, collections | `{"query": "title:Como*", "first": 25, "after": null}` |
+| `products.graphql` | Products under review, with variants, inventory per location, `sku_parts`, `custom.*` metafields, bundle components, media, SEO, collections | `{"query": "title:Como*", "first": 20, "after": null}` (20 keeps it under the 1000 query-cost limit) |
 | `conventions.graphql` | Store-wide types, vendors, tags, collections and their smart rules, locations | none |
 | `orders.graphql` | Orders containing a SKU, for stock reconciliation | `{"query": "sku:CAAS602.3L-R"}` |
 

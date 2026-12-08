@@ -106,6 +106,13 @@ HTML hygiene:
 - The source of truth is the **packing list or supplier invoice**. Ask for it. Don't infer parts from the description.
 - Shopify bundles (variant `requiresComponents = true`) define components natively, so `sku_parts` is not needed there. A bundle's own SKU is optional, because its components carry SKUs.
 - Sets built from separately sold products (e.g. Lisbon armchairs + Sedona table) also need a SKU, plus `sku_parts` listing each component's SKU and quantity.
+- **One supplier SKU that ships as several cartons** (the packing list shows a second row with packages but no item number, e.g. a table top and its base) still needs `sku_parts`. Give each carton a part SKU the warehouse can recognise, by adding a suffix to the supplier SKU:
+
+  ```
+  1 * TAGC202.T24-DBB-TOP
+  1 * TAGC202.T24-DBB-BASE
+  ```
+- If the store has no `custom.sku_parts` metafield definition yet, say so and recommend creating it (variant metafield, multi-line text) rather than leaving multi-carton items unrecorded.
 
 **Why:** the warehouse picks from `sku_parts`. An empty or wrong list means a customer receives a sofa without its cushions.
 
@@ -134,6 +141,7 @@ HTML hygiene:
 
 ## 9. Other fields
 
+- **Title**: Title Case, including series names (`La Tour`, not `LA TOUR`), in the same order as similar products in the store (series, seats, function, material, size, colour).
 - **Status**: keep `DRAFT` until the review passes.
 - **Price / compare-at**: compare-at, if set, must be higher than price.
 - **Barcode / GTIN, weight**: nice to have (feeds and shipping). Mention them as suggestions only.

@@ -61,7 +61,7 @@ Use the saved query files in `assets/`. Save output to the scratchpad or a temp 
 SKILL_DIR=<this skill's directory>
 shopify store execute -s <STORE> --no-input -j \
   --query-file "$SKILL_DIR/assets/products.graphql" \
-  -v '{"query":"<Shopify search syntax>","first":25}' \
+  -v '{"query":"<Shopify search syntax>","first":20}' \
   --output-file <tmp>/products.json
 ```
 
@@ -89,9 +89,12 @@ Treat the script's output as leads, not verdicts. For example, a "tag duplicates
 Work through each product with the SOP open:
 
 - **Taxonomy fit.** Is the product type the product's *primary function*, from the store's existing vocabulary? Is every tag a secondary attribute (seats, series, material, colour, or an operational tag) that feeds a collection or filter? See SOP §1–2.
+- **Collections.** Compare each product with the store's collection rules in the conventions snapshot. Rules can use type, tags, title or **metafields** (`custom.*`, fetched per product). Will the product land in the collections a customer would expect (function, material, seat range, series), and stay out of the wrong ones? Look for fields a rule needs that are empty or wrong (a sling chair with `material` = rope), and for manual series collections it's missing from. Say what the customer would see, e.g. "not in Outdoor Tables".
+- **Bundles.** For a Shopify bundle, check the components (`productVariantComponents`): the description should mention every component, and stock lives on the components. Hidden component products can hold the "clean" handle, so check before suggesting a handle change.
 - **Description accuracy.** Cross-check the title, description, dimensions, materials, colour and "What's Included" against each other and against the packing list or invoice. Mismatches between title and body (e.g. title says Charcoal, body says Grey; title says 3 Seater, dimensions are for a 2 seater) are the most damaging errors because customers act on them.
 - **Description quality.** Does it follow the section structure in SOP §4, and is it concise? Flag filler ("elevate your outdoor living experience…"), repeated sentences, and intros longer than about 120 words.
 - **sku_parts.** If the packing list shows several cartons or part SKUs and the item isn't a Shopify bundle, every variant needs `custom.sku_parts` listing them as `qty * SKU`. Compare line by line with the packing list. If you have no packing list and the product looks multi-part (a set, a modular sofa with cushions, a table plus glass top), ask for one rather than guessing. See SOP §5.
+- **Reading supplier documents.** Formats vary by supplier, so read them rather than assume a layout. Things that commonly trip people up: the same SKU can appear on several lines (split across containers), so add them up. A row with packages but no item number usually belongs to the SKU above it (an extra carton, such as a table base). An inner quantity above 1 means one carton holds several units, so the carton size isn't the size of one product.
 - **Inventory reconciliation.** If the variant has orders, the stock the user gives you is usually the *initial* stock. Reconcile it with sales before calling it a mismatch (Step 5a).
 
 ### Step 5a — Stock vs. orders
@@ -147,8 +150,10 @@ An example shape for a typical batch review. Adapt it, don't fill it in:
 ```
 
 Severity guide:
-- **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image (or any product with no image when the review is a pre-publish check).
-- **Should fix**: tag hygiene, inconsistent vendor or type casing, handle or SEO mismatch, dead links, missing alt text, missing description sections.
+- **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image.
+- **Should fix**: tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description far from the template.
+
+The script rates by what's live. When the user is about to publish drafts, judge as if they were live: a draft with no images is then a blocker.
 - **Suggestion**: copy polish, verbosity, nice-to-have metadata (barcode, standard category).
 
 ## Step 7 — Apply fixes (only with approval)

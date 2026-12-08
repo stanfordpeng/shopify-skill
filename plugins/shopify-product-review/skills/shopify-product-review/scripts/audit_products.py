@@ -38,12 +38,6 @@ TYPE_WORDS = {
 }
 TYPE_QUALIFIERS = {"outdoor", "indoor", "garden", "sun", "dining", "lounge", "coffee"}
 PLACEHOLDER_RE = re.compile(r"\b(lorem|ipsum|tbc|tbd|xxx+|placeholder|todo)\b", re.I)
-SECTION_PATTERNS = {
-    "Key Features": re.compile(r"key\s+features|features", re.I),
-    "Materials & Care": re.compile(r"materials?|care", re.I),
-    "Dimensions": re.compile(r"dimensions?|size", re.I),
-}
-INCLUDED_RE = re.compile(r"what.?s\s+included|in\s+the\s+box|includes", re.I)
 SET_HINT_RE = re.compile(r"\bset\b|\s&\s|\bwith\b.*\b(table|chairs?|ottoman)\b|\bpiece\b|\bpcs?\b", re.I)
 SKU_PART_LINE = re.compile(r"^\s*(\d+)\s*[*x×]\s*(\S.*?)\s*$", re.I)
 SEO_TITLE_MAX = 70
@@ -207,10 +201,13 @@ class Auditor:
     def admin_url(self, gid):
         store = (self.args.store or "").strip().lower()
         store = re.sub(r"^https?://", "", store).split("/")[0]
-        store = store.removesuffix(".myshopify.com")
         if not store:
             return None
-        return f"https://admin.shopify.com/store/{store}/products/{gid.rsplit('/', 1)[-1]}"
+        if "." not in store:
+            store += ".myshopify.com"
+        # <shop>.myshopify.com/admin/... redirects to the right admin.shopify.com/store/<handle>,
+        # which can differ from the myshopify subdomain.
+        return f"https://{store}/admin/products/{gid.rsplit('/', 1)[-1]}"
 
     def audit(self, products):
         results = []
@@ -351,16 +348,6 @@ class Auditor:
         if PLACEHOLDER_RE.search(text):
             f.append(self.find("blocker", "description",
                                f"Placeholder text: '{PLACEHOLDER_RE.search(text).group(0)}'", "Replace with real content"))
-        heads = " | ".join(dp.headings)
-        for name, rx in SECTION_PATTERNS.items():
-            if not rx.search(heads):
-                f.append(self.find("should-fix", "description", f"Missing section '{name}'", "Add per template"))
-        multi = bool(SET_HINT_RE.search(p["title"])) or any(
-            len([l for l in ((v.get("skuParts") or {}).get("value") or "").splitlines() if l.strip()]) > 1
-            and "set" in p["title"].lower() for v in p["variants"]["nodes"])
-        if multi and not INCLUDED_RE.search(heads):
-            f.append(self.find("suggestion", "description", "Looks like a set but has no \"What's Included\" section",
-                               "Add one row per component (must match sku_parts / packing list)"))
         intro_words = len(" ".join(dp.intro_chunks).split())
         if dp.headings and intro_words > INTRO_WORDS_MAX:
             f.append(self.find("suggestion", "description", f"Intro is {intro_words} words (aim ≤ ~120)",
@@ -485,14 +472,25 @@ class Auditor:
         locations = sorted({lvl["location"]["name"] for p in products for v in p["variants"]["nodes"]
                             for lvl in ((v.get("inventoryItem") or {}).get("inventoryLevels") or {}).get("nodes", [])})
         by_sku, by_title = {}, defaultdict(list)
+        stocked = []  # (product, variant-like) pairs that should have a stock row
         for p in products:
             for v in p["variants"]["nodes"]:
+                comps = (v.get("productVariantComponents") or {}).get("nodes", [])
+                if v.get("requiresComponents"):
+                    # A bundle's stock is its components' stock: match sheet rows to those.
+                    for c in comps:
+                        cv = dict(c["productVariant"], title=f"component of {v.get('sku') or p['title']}")
+                        if cv.get("sku"):
+                            by_sku[cv["sku"].strip().lower()] = (p, cv)
+                            stocked.append((p, cv))
+                    continue
+                stocked.append((p, v))
                 if v.get("sku"):
                     by_sku[v["sku"].strip().lower()] = (p, v)
                 name = p["title"] if v["title"] == "Default Title" else f"{p['title']} - {v['title']}"
                 by_title[name.strip().lower()].append((p, v))
                 by_title[p["title"].strip().lower()].append((p, v))
-        unmatched, matched_ids = [], set()
+        unmatched, matched_ids, component_rows = [], set(), []
         for r in rows:
             hit = None
             if r["sku"] and r["sku"].lower() in by_sku:
@@ -510,6 +508,9 @@ class Auditor:
                 continue
             p, v = hit
             matched_ids.add(v["id"])
+            if "inventoryItem" not in v:  # bundle component: its stock isn't in this export
+                component_rows.append(f"row {r['row']}: {r['sku']} ({v['title']}, product '{v['product']['handle']}')")
+                continue
             loc = r["location"] or self.args.location
             if not loc and len(locations) > 1:
                 by_id[p["id"]]["findings"].append(self.find(
@@ -538,11 +539,14 @@ class Auditor:
                     f"{v.get('sku') or v['title']} @ {loc}: Shopify on_hand {q.get('on_hand')} "
                     f"(committed {q.get('committed')}), sheet {want}",
                     "Reconcile with orders (SKILL Step 5a) before changing"))
-        missing = [(p, v) for p in products for v in p["variants"]["nodes"] if v["id"] not in matched_ids]
+        missing = [(p, v) for p, v in stocked if v["id"] not in matched_ids]
         for p, v in missing:
             by_id[p["id"]]["findings"].append(self.find(
                 "needs-input", "inventory", f"No stock row for {v.get('sku') or p['title']}",
                 "Ask the user for the quantity"))
+        if component_rows:
+            unmatched.append("bundle component rows, not compared (check stock on the component products): "
+                             + "; ".join(component_rows))
         return unmatched
 
 
@@ -596,7 +600,7 @@ def main():
     ap.add_argument("--own-domain", action="append", help="Storefront host(s) treated as internal (repeatable)")
     ap.add_argument("--dead-domain", action="append", default=["www.stanp23.sg-host.com", "stanp23.sg-host.com"],
                     help="Known retired hosts (repeatable)")
-    ap.add_argument("--store", help="Store handle or domain (e.g. wchqq3-rr or wchqq3-rr.myshopify.com) "
+    ap.add_argument("--store", help="The myshopify domain used with -s (e.g. wchqq3-rr.myshopify.com) "
                                     "so findings carry an admin link to each product")
     ap.add_argument("--out", help="Write findings JSON here")
     ap.add_argument("--csv", help="Write one row per finding (product, admin link, SKUs, severity, fix) here")
