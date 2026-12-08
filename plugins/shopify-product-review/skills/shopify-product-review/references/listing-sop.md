@@ -142,6 +142,7 @@ HTML hygiene:
 ## 9. Other fields
 
 - **Title**: Title Case, including series names (`La Tour`, not `LA TOUR`), in the same order as similar products in the store (series, seats, function, material, size, colour).
+- **Metafield values** used by collections or filters (e.g. `custom.material`): same format as tags, lowercase and one spelling, using the values the collection rules expect (`["aluminium","stone"]`, never `["Aluminium","Stone"]` or `ceramic` when the collection is Stone). Rule matching may ignore case, but filters and badges show each spelling separately.
 - **Status**: keep `DRAFT` until the review passes.
 - **Price / compare-at**: compare-at, if set, must be higher than price.
 - **Barcode / GTIN, weight**: nice to have (feeds and shipping). Mention them as suggestions only.
