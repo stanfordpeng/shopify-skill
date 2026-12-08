@@ -23,6 +23,13 @@ The CLI writes the `data` object directly (e.g. `{"products": {...}}`), without 
 | `conventions.graphql` | Store-wide types, vendors, tags, collections and their smart rules, locations | none |
 | `orders.graphql` | Orders containing a SKU, for stock reconciliation | `{"query": "sku:CAAS602.3L-R"}` |
 
+Bundle component stock isn't in `products.graphql` (it would exceed the cost limit). To check it, query the component SKUs directly:
+
+```graphql
+{ productVariants(first: 10, query: "sku:CAAS715.1 OR sku:CUSS715.1S*") { nodes { sku
+  inventoryItem { inventoryLevels(first: 5) { nodes { location { name } quantities(names: ["on_hand"]) { name quantity } } } } } } }
+```
+
 `productTypes`, `productVendors` and `productTags` return at most 250 values. That's fine for these stores. If a list comes back with exactly 250, mention it and paginate.
 
 ## Collections that depend on a tag or type
