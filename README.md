@@ -1,12 +1,13 @@
 # shopify-skill
 
-Claude Code plugin marketplace for Shopify theme development.
+Claude Code plugin marketplace for Shopify theme development and store operations.
 
 ## Plugins
 
 | Plugin | Description |
 |---|---|
 | [shopify-theme-dev](plugins/shopify-theme-dev) | Launch a local theme preview with `shopify theme dev` |
+| [shopify-product-review](plugins/shopify-product-review) | Review product listings (type, tags, SEO, description, stock, `sku_parts`) against the listing SOP |
 
 ## Adding a new plugin
 

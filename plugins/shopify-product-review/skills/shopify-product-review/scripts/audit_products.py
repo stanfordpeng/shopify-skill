@@ -1,0 +1,583 @@
+#!/usr/bin/env python3
+"""Mechanical checks for Shopify product listings against the listing SOP.
+
+Input: one or more JSON files written by
+    shopify store execute --query-file assets/products.graphql --output-file <file>
+Optional: a conventions snapshot (assets/conventions.graphql) and a stock sheet.
+
+Findings are leads for the reviewer, not verdicts. Severities:
+    blocker | should-fix | suggestion | needs-input
+
+Stdlib only. Reading .xlsx stock sheets needs openpyxl (pip install openpyxl);
+otherwise export the sheet to CSV.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter, defaultdict
+from html.parser import HTMLParser
+from pathlib import Path
+
+TAG_PREFIXES = ("collection-", "material-", "colour-", "color-", "series-", "seat-", "type-")
+GENERIC_TAGS = {
+    "outdoor-furniture", "garden-furniture", "weather-resistant", "furniture",
+    "outdoor", "garden", "patio", "new", "sale-item",
+}
+# Tags that typically restate a product type / function.
+TYPE_WORDS = {
+    "lounge", "lounges", "sofa", "sofas", "chair", "chairs", "table", "tables",
+    "armchair", "armchairs", "sunlounger", "sunloungers", "lounger", "loungers",
+    "set", "sets", "dining", "coffee", "stool", "stools", "bench", "daybed",
+}
+TYPE_QUALIFIERS = {"outdoor", "indoor", "garden", "sun", "dining", "lounge", "coffee"}
+PLACEHOLDER_RE = re.compile(r"\b(lorem|ipsum|tbc|tbd|xxx+|placeholder|todo)\b", re.I)
+SECTION_PATTERNS = {
+    "Key Features": re.compile(r"key\s+features|features", re.I),
+    "Materials & Care": re.compile(r"materials?|care", re.I),
+    "Dimensions": re.compile(r"dimensions?|size", re.I),
+}
+INCLUDED_RE = re.compile(r"what.?s\s+included|in\s+the\s+box|includes", re.I)
+SET_HINT_RE = re.compile(r"\bset\b|\s&\s|\bwith\b.*\b(table|chairs?|ottoman)\b|\bpiece\b|\bpcs?\b", re.I)
+SKU_PART_LINE = re.compile(r"^\s*(\d+)\s*[*x×]\s*(\S.*?)\s*$", re.I)
+SEO_TITLE_MAX = 70
+SEO_DESC_MIN, SEO_DESC_MAX = 120, 160
+INTRO_WORDS_MAX = 150
+
+
+# ---------------------------------------------------------------- helpers
+def slugify(title: str) -> str:
+    s = title.lower().replace("&", " ").replace("×", " x ")
+    s = re.sub(r"[^a-z0-9]+", "-", s)
+    return s.strip("-")
+
+
+def norm_word(s: str) -> str:
+    s = re.sub(r"\s+", " ", s.strip().lower())
+    return re.sub(r"s\b", "", s)  # crude singularisation for variant detection
+
+
+def load_products(paths: list[str]) -> list[dict]:
+    out = []
+    for p in paths:
+        d = json.loads(Path(p).read_text())
+        d = d.get("data", d)
+        if "products" in d:
+            out.extend(d["products"]["nodes"])
+        elif "product" in d and d["product"]:
+            out.append(d["product"])
+        else:
+            sys.exit(f"{p}: no 'products' or 'product' key found")
+    return out
+
+
+class DescParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images, self.links, self.headings = [], [], []
+        self.text_chunks, self.intro_chunks = [], []
+        self.empty_inline = 0
+        self.inline_fonts = 0
+        self._in_heading = None
+        self._seen_heading = False
+        self._open_inline = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        style = (a.get("style") or "").lower()
+        if "font-family" in style or "font-size" in style:
+            self.inline_fonts += 1
+        if tag == "img":
+            self.images.append({"src": a.get("src") or "", "alt": a.get("alt")})
+        elif tag == "a":
+            self.links.append(a.get("href") or "")
+        elif tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+            self._in_heading = tag
+            self.headings.append("")
+            self._seen_heading = True
+        if tag in ("strong", "span", "b", "em", "p"):
+            self._open_inline.append([tag, ""])
+
+    def handle_endtag(self, tag):
+        if tag == self._in_heading:
+            self._in_heading = None
+        if self._open_inline and self._open_inline[-1][0] == tag:
+            _, txt = self._open_inline.pop()
+            if not txt.strip():
+                self.empty_inline += 1
+
+    def handle_data(self, data):
+        if self._in_heading:
+            self.headings[-1] += data
+        for item in self._open_inline:
+            item[1] += data
+        self.text_chunks.append(data)
+        if not self._seen_heading:
+            self.intro_chunks.append(data)
+
+
+def check_url(url: str, timeout: float = 10.0) -> str | None:
+    """Return None if reachable, else a short reason."""
+    req_headers = {"User-Agent": "Mozilla/5.0 (product-review link check)"}
+    for method in ("HEAD", "GET"):
+        try:
+            req = urllib.request.Request(url, method=method, headers=req_headers)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                if r.status < 400:
+                    return None
+                reason = f"HTTP {r.status}"
+        except urllib.error.HTTPError as e:
+            reason = f"HTTP {e.code}"
+            if method == "HEAD" and e.code in (403, 405, 501):
+                continue
+        except Exception as e:  # DNS failure, timeout, TLS…
+            reason = type(e).__name__ + (f": {e.reason}" if hasattr(e, "reason") else "")
+        if method == "GET" or not reason.startswith("HTTP 4"):
+            return reason
+    return reason
+
+
+def read_stock(path: str) -> list[dict]:
+    p = Path(path)
+    if p.suffix.lower() in (".xlsx", ".xlsm"):
+        try:
+            import openpyxl  # type: ignore
+        except ImportError:
+            sys.exit("Reading .xlsx needs openpyxl (pip install openpyxl) or export to CSV.")
+        ws = openpyxl.load_workbook(p, read_only=True, data_only=True).active
+        rows = list(ws.iter_rows(values_only=True))
+        header = [str(h or "").strip().lower() for h in rows[0]]
+        records = [dict(zip(header, r)) for r in rows[1:] if any(c is not None for c in r)]
+    else:
+        with p.open(newline="", encoding="utf-8-sig") as f:
+            records = [{(k or "").strip().lower(): v for k, v in r.items()} for r in csv.DictReader(f)]
+
+    def pick(r, *names):
+        for n in names:
+            for k, v in r.items():
+                if k == n or k.replace(" ", "_") == n:
+                    if v not in (None, ""):
+                        return str(v).strip()
+        return None
+
+    out = []
+    for i, r in enumerate(records, start=2):
+        out.append({
+            "row": i,
+            "sku": pick(r, "sku", "variant sku", "variant_sku", "code"),
+            "title": pick(r, "title", "name", "product", "product name", "product_name"),
+            "location": pick(r, "location", "store", "warehouse"),
+            "quantity": pick(r, "quantity", "qty", "stock", "on hand", "on_hand"),
+        })
+    return out
+
+
+# ---------------------------------------------------------------- audit
+class Auditor:
+    def __init__(self, args):
+        self.args = args
+        self.conv = json.loads(Path(args.conventions).read_text()) if args.conventions else None
+        if self.conv:
+            self.conv = self.conv.get("data", self.conv)
+        self.rule_values = defaultdict(list)  # (column, value_lower) -> [collection handles]
+        if self.conv:
+            for c in self.conv.get("collections", {}).get("nodes", []):
+                for r in (c.get("ruleSet") or {}).get("rules", []):
+                    self.rule_values[(r["column"], r["condition"].lower())].append(c["handle"])
+        self.link_cache: dict[str, str | None] = {}
+
+    # helpers
+    def tag_rules(self, tag):
+        return self.rule_values.get(("TAG", tag.lower()), [])
+
+    def find(self, sev, field, problem, fix=""):
+        return {"severity": sev, "field": field, "problem": problem, "fix": fix}
+
+    def reachable(self, url):
+        if url not in self.link_cache:
+            self.link_cache[url] = check_url(url)
+        return self.link_cache[url]
+
+    def audit(self, products):
+        results = []
+        sku_count = Counter(v["sku"] for p in products for v in p["variants"]["nodes"] if v.get("sku"))
+        for p in products:
+            f = []
+            f += self.check_core(p)
+            f += self.check_tags(p)
+            f += self.check_seo(p)
+            f += self.check_description(p)
+            f += self.check_media(p)
+            f += self.check_variants(p, sku_count)
+            results.append({
+                "id": p["id"], "title": p["title"], "handle": p["handle"], "status": p.get("status"),
+                "productType": p.get("productType"), "vendor": p.get("vendor"), "tags": p.get("tags", []),
+                "findings": f,
+            })
+        return results
+
+    def check_core(self, p):
+        f = []
+        ptype, vendor = (p.get("productType") or "").strip(), (p.get("vendor") or "")
+        if not ptype:
+            f.append(self.find("blocker", "productType", "Product type is empty",
+                               "Set the primary-function type from the store's controlled list"))
+        if not vendor.strip():
+            f.append(self.find("blocker", "vendor", "Vendor is empty", "Set the brand vendor"))
+        elif vendor != vendor.strip() or "  " in vendor:
+            f.append(self.find("should-fix", "vendor", f"Vendor has stray whitespace: {vendor!r}", vendor.strip()))
+        if self.conv:
+            vendors = self.conv.get("productVendors", {}).get("nodes", [])
+            twins = [v for v in vendors if v != vendor and norm_word(v) == norm_word(vendor)]
+            if twins:
+                f.append(self.find("should-fix", "vendor",
+                                   f"Vendor '{vendor}' has spelling variants in the store: {twins}",
+                                   "Pick one spelling and use it everywhere"))
+            types = self.conv.get("productTypes", {}).get("nodes", [])
+            if ptype:
+                ttwins = [t for t in types if t != ptype and norm_word(t) == norm_word(ptype)]
+                if ttwins:
+                    f.append(self.find("should-fix", "productType",
+                                       f"Type '{ptype}' has spelling/plural variants: {ttwins}",
+                                       "Standardise on one value from the controlled list"))
+                if not self.rule_values.get(("TYPE", ptype.lower())):
+                    f.append(self.find("suggestion", "productType",
+                                       f"No smart collection is built on type '{ptype}'",
+                                       "Check the type is from the controlled list; menus may not reach this product"))
+        if not p.get("category"):
+            f.append(self.find("suggestion", "category", "Standard product category not set",
+                               "Set the most specific Shopify category (tax + Google/Meta feeds)"))
+        return f
+
+    def check_tags(self, p):
+        f = []
+        tags = p.get("tags", [])
+        tagset = {t.lower() for t in tags}
+        ptype_words = set(re.findall(r"[a-z]+", (p.get("productType") or "").lower()))
+        for t in tags:
+            if re.search(r"[\n\r,]", t):
+                parts = [x.strip() for x in re.split(r"[\n\r,]+", t) if x.strip()]
+                f.append(self.find("should-fix", "tags", f"Tag contains a line break/comma: {t!r}",
+                                   f"Split into separate tags: {parts}"))
+                continue
+            if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", t):
+                f.append(self.find("should-fix", "tags", f"Tag not lowercase-hyphenated: '{t}'",
+                                   f"Use '{slugify(t)}'"))
+            used_by = self.tag_rules(t)
+            note = f" (but collection rule(s) use it: {used_by} — migrate rule first)" if used_by else ""
+            for pre in TAG_PREFIXES:
+                if t.lower().startswith(pre):
+                    bare = t.lower()[len(pre):]
+                    if bare in tagset:
+                        f.append(self.find("should-fix", "tags",
+                                           f"Duplicate tag pair '{t}' + '{bare}'{note}",
+                                           "Keep one unprefixed tag (SOP §2)"))
+                    break
+            if t.lower() in GENERIC_TAGS:
+                f.append(self.find("should-fix", "tags", f"Generic tag '{t}' adds nothing{note}",
+                                   "Remove; put keywords in SEO fields instead"))
+                continue
+            words = set(t.lower().split("-"))
+            if words and words <= (TYPE_WORDS | TYPE_QUALIFIERS) and words & TYPE_WORDS and (
+                    words & ptype_words or words <= TYPE_WORDS | {"outdoor", "garden", "indoor"}):
+                f.append(self.find("should-fix", "tags",
+                                   f"Tag '{t}' describes a function — that's the product type's job (type: '{p.get('productType')}'){note}",
+                                   "Remove; build function collections from product type"))
+        if len(tags) > 8:
+            f.append(self.find("suggestion", "tags", f"{len(tags)} tags — likely redundant",
+                               "Aim for seats + series + material (+ colour/operational)"))
+        return f
+
+    def check_seo(self, p):
+        f = []
+        title, handle = p["title"], p["handle"]
+        want = slugify(title)
+        if handle != want:
+            f.append(self.find("should-fix", "handle",
+                               f"Handle '{handle}' doesn't match title",
+                               f"'{want}' (set redirectNewHandle so the old URL 301s)"))
+        seo = p.get("seo") or {}
+        st, sd = (seo.get("title") or "").strip(), (seo.get("description") or "").strip()
+        if not st:
+            f.append(self.find("should-fix", "seo.title", "SEO title empty (Shopify falls back to product title)",
+                               f"'{title}' + ' | <brand>' within {SEO_TITLE_MAX} chars"))
+        elif len(st) > SEO_TITLE_MAX:
+            f.append(self.find("should-fix", "seo.title", f"SEO title {len(st)} chars (> {SEO_TITLE_MAX})", "Shorten"))
+        if st and re.search(r"\bAlu\b", st):
+            f.append(self.find("suggestion", "seo.title", "SEO title abbreviates 'Aluminium' to 'Alu'",
+                               "Spell out; shorten elsewhere"))
+        if not sd:
+            f.append(self.find("should-fix", "seo.description", "SEO description empty",
+                               f"Write {SEO_DESC_MIN}-{SEO_DESC_MAX} chars, complete sentence(s)"))
+        else:
+            if not (SEO_DESC_MIN <= len(sd) <= SEO_DESC_MAX):
+                f.append(self.find("should-fix" if len(sd) < 70 else "suggestion", "seo.description",
+                                   f"SEO description {len(sd)} chars (target {SEO_DESC_MIN}-{SEO_DESC_MAX})",
+                                   "Rewrite to length"))
+            last = re.findall(r"(\w+)\W*$", sd)
+            if not re.search(r"[.!?]$", sd) or (last and len(last[0]) <= 3 and last[0].lower() not in
+                                               {"set", "you", "day", "use", "sun", "now", "all", "two"}):
+                f.append(self.find("should-fix", "seo.description",
+                                   f"SEO description looks truncated: '…{sd[-30:]}'", "Rewrite as complete sentence(s)"))
+            m = re.search(r"\b(\w+(?:\s+\w+)+)\b.*\b\1\b", sd, re.I)
+            if m and len(m.group(1)) > 6:
+                f.append(self.find("suggestion", "seo.description", f"Repeated phrase '{m.group(1)}'", "Remove repetition"))
+        return f
+
+    def check_description(self, p):
+        f = []
+        html = p.get("descriptionHtml") or ""
+        if not html.strip():
+            return [self.find("blocker", "description", "Description is empty", "Write from template (SOP §4)")]
+        dp = DescParser()
+        dp.feed(html)
+        text = " ".join(dp.text_chunks)
+        if PLACEHOLDER_RE.search(text):
+            f.append(self.find("blocker", "description",
+                               f"Placeholder text: '{PLACEHOLDER_RE.search(text).group(0)}'", "Replace with real content"))
+        heads = " | ".join(dp.headings)
+        for name, rx in SECTION_PATTERNS.items():
+            if not rx.search(heads):
+                f.append(self.find("should-fix", "description", f"Missing section '{name}'", "Add per template"))
+        multi = bool(SET_HINT_RE.search(p["title"])) or any(
+            len([l for l in ((v.get("skuParts") or {}).get("value") or "").splitlines() if l.strip()]) > 1
+            and "set" in p["title"].lower() for v in p["variants"]["nodes"])
+        if multi and not INCLUDED_RE.search(heads):
+            f.append(self.find("suggestion", "description", "Looks like a set but has no \"What's Included\" section",
+                               "Add one row per component (must match sku_parts / packing list)"))
+        intro_words = len(" ".join(dp.intro_chunks).split())
+        if dp.headings and intro_words > INTRO_WORDS_MAX:
+            f.append(self.find("suggestion", "description", f"Intro is {intro_words} words (aim ≤ ~120)",
+                               "Trim repetition and generic claims"))
+        if dp.inline_fonts:
+            f.append(self.find("suggestion", "description", f"{dp.inline_fonts} inline font styles (pasted from Word?)",
+                               "Strip font-family/font-size"))
+        if dp.empty_inline:
+            f.append(self.find("suggestion", "description", f"{dp.empty_inline} empty <p>/<strong>/<span> tags", "Remove"))
+
+        own_hosts = {h.lower() for h in (self.args.own_domain or [])}
+        if p.get("onlineStoreUrl"):
+            own_hosts.add(urllib.parse.urlparse(p["onlineStoreUrl"]).hostname or "")
+        base = self.args.base_url or (p.get("onlineStoreUrl") or "")
+        bad_hosts = {h.lower() for h in (self.args.dead_domain or [])}
+
+        for img in dp.images:
+            src = img["src"].strip()
+            if src.startswith("//"):
+                src = "https:" + src
+            if not src:
+                f.append(self.find("blocker", "description", "<img> with empty src", "Remove or fix"))
+                continue
+            host = (urllib.parse.urlparse(src).hostname or "").lower()
+            if not src.startswith("http"):
+                f.append(self.find("blocker", "description", f"Image uses a non-URL path: '{src[:80]}'",
+                                   "Upload to Shopify Files and use the CDN URL"))
+                continue
+            if host in bad_hosts:
+                f.append(self.find("blocker", "description", f"Image on retired domain: {src[:100]}", "Re-host on Shopify CDN"))
+            elif "cdn.shopify.com" not in host and not host.endswith("shopify.com"):
+                f.append(self.find("should-fix", "description", f"Image hosted off Shopify: {host}",
+                                   "Upload to Shopify Files and use the CDN URL"))
+            if img["alt"] is None or not img["alt"].strip():
+                f.append(self.find("suggestion", "description", f"Image without alt text: …{src[-50:]}",
+                                   "Add descriptive alt"))
+            if self.args.check_links:
+                err = self.reachable(src)
+                if err:
+                    f.append(self.find("blocker", "description", f"Broken image ({err}): {src[:120]}", "Replace image"))
+
+        for href in dp.links:
+            href = href.strip().replace("&amp;", "&")
+            if not href or href.startswith(("mailto:", "tel:", "#")):
+                continue
+            absu = urllib.parse.urljoin(base, href) if base else href
+            host = (urllib.parse.urlparse(absu).hostname or "").lower()
+            if host in bad_hosts:
+                f.append(self.find("should-fix", "description", f"Link to retired domain: {href[:100]}",
+                                   "Remove or point to the current page"))
+                continue
+            if self.args.check_links and absu.startswith("http"):
+                err = self.reachable(absu)
+                if err:
+                    f.append(self.find("should-fix", "description", f"Broken link ({err}): {href[:120]}",
+                                       "Remove or fix"))
+            elif own_hosts and host and host not in own_hosts and not host.endswith("shopify.com"):
+                f.append(self.find("suggestion", "description", f"External link: {href[:100]}",
+                                   "Confirm it's intentional (run with --check-links to verify)"))
+        return f
+
+    def check_media(self, p):
+        f = []
+        media = (p.get("media") or {}).get("nodes", [])
+        if not media:
+            sev = "blocker" if p.get("status") == "ACTIVE" else "should-fix"
+            f.append(self.find(sev, "media", "No product images", "Upload at least a hero image"))
+        bad = [m for m in media if m.get("status") not in (None, "READY")]
+        if bad:
+            f.append(self.find("should-fix", "media", f"{len(bad)} media not READY ({bad[0].get('status')})",
+                               "Re-upload"))
+        no_alt = [m for m in media if not (m.get("alt") or "").strip()]
+        if no_alt:
+            f.append(self.find("suggestion", "media", f"{len(no_alt)}/{len(media)} images without alt text",
+                               "Alt = product + colour + view"))
+        return f
+
+    def check_variants(self, p, sku_count):
+        f = []
+        for v in p["variants"]["nodes"]:
+            label = "" if v["title"] == "Default Title" else f" [{v['title']}]"
+            sku = (v.get("sku") or "").strip()
+            if not sku and v.get("requiresComponents"):
+                f.append(self.find("suggestion", "sku", f"Bundle variant{label} has no SKU of its own",
+                                   "Optional for bundles (components carry SKUs); add one if order exports/stock sheets use it"))
+            elif not sku:
+                f.append(self.find("blocker", "sku", f"Variant{label} has no SKU",
+                                   "Add the supplier SKU (needed for stock sheets & picking)"))
+            elif sku_count[sku] > 1:
+                f.append(self.find("blocker", "sku", f"SKU '{sku}' used by {sku_count[sku]} variants in this batch",
+                                   "SKUs must be unique"))
+            inv = v.get("inventoryItem") or {}
+            if inv and not inv.get("tracked"):
+                f.append(self.find("should-fix", "inventory", f"Variant{label} inventory not tracked",
+                                   "Turn on Track quantity"))
+            try:
+                if v.get("compareAtPrice") and float(v["compareAtPrice"]) <= float(v["price"]):
+                    f.append(self.find("should-fix", "price",
+                                       f"Compare-at {v['compareAtPrice']} ≤ price {v['price']}{label}",
+                                       "Raise compare-at or clear it"))
+            except (TypeError, ValueError):
+                pass
+            if v.get("requiresComponents"):
+                continue  # native bundle: components handled by Shopify
+            raw = ((v.get("skuParts") or {}).get("value") or "").strip()
+            if raw:
+                bad = [l for l in raw.splitlines() if l.strip() and not SKU_PART_LINE.match(l)]
+                if bad:
+                    f.append(self.find("should-fix", "sku_parts", f"Unparseable sku_parts line(s){label}: {bad}",
+                                       "One part per line as 'qty * SKU'"))
+            else:
+                looks_multi = bool(SET_HINT_RE.search(p["title"])) or "set" in (p.get("productType") or "").lower()
+                if looks_multi:
+                    f.append(self.find("needs-input", "sku_parts",
+                                       f"Looks multi-part but custom.sku_parts is empty{label}",
+                                       "Ask for the packing list / invoice and fill sku_parts"))
+        return f
+
+    # ------------------------------------------------------------ stock
+    def audit_stock(self, products, rows, results):
+        by_id = {r["id"]: r for r in results}
+        locations = sorted({lvl["location"]["name"] for p in products for v in p["variants"]["nodes"]
+                            for lvl in ((v.get("inventoryItem") or {}).get("inventoryLevels") or {}).get("nodes", [])})
+        by_sku, by_title = {}, defaultdict(list)
+        for p in products:
+            for v in p["variants"]["nodes"]:
+                if v.get("sku"):
+                    by_sku[v["sku"].strip().lower()] = (p, v)
+                name = p["title"] if v["title"] == "Default Title" else f"{p['title']} - {v['title']}"
+                by_title[name.strip().lower()].append((p, v))
+                by_title[p["title"].strip().lower()].append((p, v))
+        unmatched, matched_ids = [], set()
+        for r in rows:
+            hit = None
+            if r["sku"] and r["sku"].lower() in by_sku:
+                hit = by_sku[r["sku"].lower()]
+            elif r["title"]:
+                cands = by_title.get(r["title"].lower(), [])
+                uniq = {v["id"]: (p, v) for p, v in cands}
+                if len(uniq) == 1:
+                    hit = next(iter(uniq.values()))
+                elif len(uniq) > 1:
+                    unmatched.append(f"row {r['row']}: title '{r['title']}' matches {len(uniq)} variants — need SKU")
+                    continue
+            if not hit:
+                unmatched.append(f"row {r['row']}: {r['sku'] or r['title']} not found in reviewed products")
+                continue
+            p, v = hit
+            matched_ids.add(v["id"])
+            loc = r["location"] or self.args.location
+            if not loc and len(locations) > 1:
+                by_id[p["id"]]["findings"].append(self.find(
+                    "needs-input", "inventory",
+                    f"Stock row {r['row']} has no location; store has {locations}", "Ask which location"))
+                continue
+            loc = loc or (locations[0] if locations else None)
+            try:
+                want = int(float(r["quantity"]))
+            except (TypeError, ValueError):
+                by_id[p["id"]]["findings"].append(self.find(
+                    "needs-input", "inventory", f"Stock row {r['row']} quantity unclear: {r['quantity']!r}",
+                    "Ask for a number"))
+                continue
+            levels = ((v.get("inventoryItem") or {}).get("inventoryLevels") or {}).get("nodes", [])
+            lvl = next((l for l in levels if l["location"]["name"].lower() == (loc or "").lower()), None)
+            if not lvl:
+                by_id[p["id"]]["findings"].append(self.find(
+                    "blocker", "inventory", f"{v.get('sku') or v['title']}: not stocked at '{loc}' (sheet says {want})",
+                    "Activate the location and set on_hand"))
+                continue
+            q = {x["name"]: x["quantity"] for x in lvl["quantities"]}
+            if q.get("on_hand") != want:
+                by_id[p["id"]]["findings"].append(self.find(
+                    "blocker", "inventory",
+                    f"{v.get('sku') or v['title']} @ {loc}: Shopify on_hand {q.get('on_hand')} "
+                    f"(committed {q.get('committed')}), sheet {want}",
+                    "Reconcile with orders (SKILL Step 5a) before changing"))
+        missing = [(p, v) for p in products for v in p["variants"]["nodes"] if v["id"] not in matched_ids]
+        for p, v in missing:
+            by_id[p["id"]]["findings"].append(self.find(
+                "needs-input", "inventory", f"No stock row for {v.get('sku') or p['title']}",
+                "Ask the user for the quantity"))
+        return unmatched
+
+
+SEV_ORDER = {"blocker": 0, "needs-input": 1, "should-fix": 2, "suggestion": 3}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("products", nargs="+", help="JSON output(s) of assets/products.graphql")
+    ap.add_argument("--conventions", help="JSON output of assets/conventions.graphql")
+    ap.add_argument("--stock", help="CSV/XLSX with sku or title, quantity, optional location")
+    ap.add_argument("--location", help="Default location name for stock rows without one")
+    ap.add_argument("--check-links", action="store_true", help="HTTP-check every image and link in descriptions")
+    ap.add_argument("--base-url", help="Storefront base URL for resolving relative links, e.g. https://www.example.com")
+    ap.add_argument("--own-domain", action="append", help="Storefront host(s) treated as internal (repeatable)")
+    ap.add_argument("--dead-domain", action="append", default=["www.stanp23.sg-host.com", "stanp23.sg-host.com"],
+                    help="Known retired hosts (repeatable)")
+    ap.add_argument("--out", help="Write findings JSON here")
+    args = ap.parse_args()
+
+    products = load_products(args.products)
+    aud = Auditor(args)
+    results = aud.audit(products)
+    unmatched = aud.audit_stock(products, read_stock(args.stock), results) if args.stock else []
+
+    totals = Counter(fi["severity"] for r in results for fi in r["findings"])
+    report = {"products_reviewed": len(results), "totals": dict(totals),
+              "unmatched_stock_rows": unmatched, "products": results}
+    if args.out:
+        Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False))
+
+    print(f"Reviewed {len(results)} products: " +
+          ", ".join(f"{totals.get(s, 0)} {s}" for s in SEV_ORDER))
+    for r in results:
+        if not r["findings"]:
+            print(f"\n✓ {r['title']}")
+            continue
+        print(f"\n■ {r['title']}  [{r['status']}] type='{r['productType']}' vendor='{r['vendor']}'")
+        for fi in sorted(r["findings"], key=lambda x: SEV_ORDER[x["severity"]]):
+            print(f"  - {fi['severity']:<11} {fi['field']:<16} {fi['problem']}" + (f"  → {fi['fix']}" if fi["fix"] else ""))
+    if unmatched:
+        print("\nStock rows not matched:")
+        for u in unmatched:
+            print("  -", u)
+
+
+if __name__ == "__main__":
+    main()

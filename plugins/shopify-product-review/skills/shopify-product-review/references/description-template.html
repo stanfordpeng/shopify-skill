@@ -1,0 +1,66 @@
+<!--
+  Standard customer-facing product description (Overstock Furniture format).
+  - Replace every {{placeholder}}. Delete "What's Included" for single items.
+  - Keep the inline styles: the theme renders descriptions as raw HTML and
+    these grid rows are what make the spec tables line up on mobile.
+  - Intro: 1–2 paragraphs, about 120 words max. Key Features: 4–7 items.
+  - Images: Shopify CDN URLs only, always with alt text.
+-->
+<p>{{Intro: product name, series, configuration and colour, then the look and where it suits. 2–4 sentences.}}</p>
+<p>{{Optional second paragraph: construction and the main practical benefit. Concrete facts only.}}</p>
+
+<h3>What's Included</h3>
+<div style="width: 100%; max-width: 650px;">
+<div style="display: grid; grid-template-columns: 40% 60%; align-items: start; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>{{qty}} × {{Component}}</strong></div>
+<div>{{Full component name incl. series and colour}}</div>
+</div>
+<!-- one row per component; must agree with custom.sku_parts and the packing list -->
+</div>
+
+<h3>Key Features</h3>
+<div style="width: 100%; max-width: 650px;">
+<div style="padding: 14px 0; border-bottom: 1px solid #e5e5e5;">
+<strong>{{Feature heading}}</strong>
+<p style="margin: 6px 0 0;">{{One or two sentences of concrete fact.}}</p>
+</div>
+<!-- 4–7 features -->
+</div>
+
+<h3>Materials &amp; Care</h3>
+<div style="width: 100%; max-width: 650px;">
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Frame</strong></div>
+<div>{{e.g. Powder-coated aluminium alloy}}</div>
+</div>
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Cushions</strong></div>
+<div>{{fabric / fill, if any}}</div>
+</div>
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Colour</strong></div>
+<div>{{Colour, matching the title}}</div>
+</div>
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Care Instructions</strong></div>
+<div>{{e.g. Clean with a soft cloth, mild soap and water. Avoid abrasive cleaners.}}</div>
+</div>
+</div>
+
+<h3>Dimensions</h3>
+<div style="width: 100%; max-width: 650px;">
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Length</strong></div>
+<div>{{n}} cm</div>
+</div>
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Width / Depth</strong></div>
+<div>{{n}} cm</div>
+</div>
+<div style="display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;">
+<div><strong>Height</strong></div>
+<div>{{n}} cm</div>
+</div>
+<!-- for sets: one sub-heading (h4) + rows per component -->
+</div>
+<div style="margin-top: 24px; text-align: center;"><img src="https://cdn.shopify.com/s/files/{{...}}" alt="{{Product name}} dimensions"></div>

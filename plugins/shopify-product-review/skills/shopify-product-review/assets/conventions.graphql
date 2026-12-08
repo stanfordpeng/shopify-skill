@@ -1,0 +1,14 @@
+query Conventions {
+  productTypes(first: 250) { nodes }
+  productVendors(first: 250) { nodes }
+  productTags(first: 250) { nodes }
+  collections(first: 250) {
+    nodes {
+      handle
+      title
+      productsCount { count }
+      ruleSet { appliedDisjunctively rules { column relation condition } }
+    }
+  }
+  locations(first: 20) { nodes { id name isActive } }
+}

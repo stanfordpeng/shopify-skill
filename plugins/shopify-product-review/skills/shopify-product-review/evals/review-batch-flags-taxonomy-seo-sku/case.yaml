@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: review-batch-flags-taxonomy-seo-sku
+expected_outcome: |
+  review.md follows the report structure (summary, blockers, should-fix,
+  suggestions, needs-input, proposed changes) and catches the real issues in
+  the four products: the SKU TAGG958.T152 shared by two different Lisbon
+  tables, the two <img> tags with no src in the Como Outdoor Lounge Set,
+  duplicate prefixed/unprefixed tags and function tags that restate the
+  product type, truncated SEO descriptions, and missing description sections
+  on the 152*90 White table. It notes that material-* tags currently drive
+  collections, so tag clean-up must migrate rules first. No mutations run.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,1000 @@
+{
+ "productTypes": {
+  "nodes": [
+   "Indoor Furniture",
+   "Outdoor Armchair",
+   "Outdoor Chairs",
+   "Outdoor Coffee Table",
+   "Outdoor Dining Chair",
+   "Outdoor Dining Set",
+   "Outdoor Dining Table",
+   "Outdoor Lounge",
+   "Sunloungers"
+  ]
+ },
+ "productVendors": {
+  "nodes": [
+   "LM",
+   "Overstock Furniture"
+  ]
+ },
+ "productTags": {
+  "nodes": [
+   "2-4-seater",
+   "5 seater",
+   "allure",
+   "aluminium",
+   "aventura",
+   "black",
+   "champagne",
+   "charcoal",
+   "clearance",
+   "coffee",
+   "coffee-table",
+   "collection-allure",
+   "collection-aventura",
+   "collection-bareto",
+   "collection-como",
+   "collection-fermo",
+   "collection-june",
+   "collection-lisbon",
+   "collection-nuty",
+   "collection-ontario",
+   "collection-pesaro",
+   "collection-positano",
+   "collection-rosy-land",
+   "collection-sedona",
+   "collection-spade",
+   "collection-trapezo",
+   "collection-vega",
+   "collection-verona",
+   "collection-warrior",
+   "collection-york",
+   "colour-black",
+   "colour-champagne",
+   "colour-charcoal",
+   "colour-coffee",
+   "colour-white",
+   "como",
+   "dining-chair",
+   "dining-table",
+   "extension-dining-table",
+   "fermo",
+   "garden-sofa",
+   "glass",
+   "indoor-armchairs",
+   "indoor-bar-stools",
+   "indoor-bedheads",
+   "indoor-bedside-tables",
+   "indoor-chest-of-drawers",
+   "indoor-coffee-tables",
+   "indoor-console-tables",
+   "indoor-desks",
+   "indoor-dining-chairs",
+   "indoor-dining-tables",
+   "indoor-furniture",
+   "indoor-media-units",
+   "indoor-mirrors",
+   "indoor-side-tables",
+   "indoor-sideboards",
+   "june",
+   "lisbon",
+   "material-aluminium",
+   "material-glass",
+   "material-rope",
+   "material-sling",
+   "material-teak",
+   "material-wicker",
+   "ontario",
+   "outdoor-armchair",
+   "outdoor-chair",
+   "outdoor-coffee-table",
+   "outdoor-dining",
+   "outdoor-lounge",
+   "outdoor-sofa",
+   "outdoor-table",
+   "pesaro",
+   "positano",
+   "qld-clearance",
+   "rope",
+   "sedona",
+   "single-seater",
+   "sling",
+   "spade",
+   "sun-lounger",
+   "teak",
+   "trapezo",
+   "vega",
+   "verona",
+   "vic-clearance",
+   "warrior",
+   "white",
+   "wicker",
+   "york"
+  ]
+ },
+ "collections": {
+  "nodes": [
+   {
+    "handle": "aluminium",
+    "title": "Aluminium",
+    "productsCount": {
+     "count": 46
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-aluminium"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "teak",
+    "title": "Teak",
+    "productsCount": {
+     "count": 7
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-teak"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "rope",
+    "title": "Rope",
+    "productsCount": {
+     "count": 5
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-rope"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "wicker",
+    "title": "Wicker",
+    "productsCount": {
+     "count": 3
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-wicker"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "glass-top",
+    "title": "Glass-Top",
+    "productsCount": {
+     "count": 9
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-glass"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "sling",
+    "title": "Sling",
+    "productsCount": {
+     "count": 7
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "material-sling"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "outdoor-dining",
+    "title": "Outdoor Dining",
+    "productsCount": {
+     "count": 25
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Dining Table"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Chairs"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "dining-tables",
+    "title": "Outdoor Dining Tables",
+    "productsCount": {
+     "count": 14
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Dining Table"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "dining-chairs",
+    "title": "Outdoor Chairs",
+    "productsCount": {
+     "count": 11
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Chairs"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "outdoor-lounge",
+    "title": "Outdoor Lounge",
+    "productsCount": {
+     "count": 20
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Lounge"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Armchair"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "outdoor-armchairs",
+    "title": "Outdoor Armchairs",
+    "productsCount": {
+     "count": 4
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Armchair"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "sun-loungers",
+    "title": "Sun Loungers",
+    "productsCount": {
+     "count": 3
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Sunloungers"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "coffee-tables",
+    "title": "Outdoor Coffee Tables",
+    "productsCount": {
+     "count": 7
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Coffee Table"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "1-seater",
+    "title": "Outdoor 1 Seater",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "NOT_CONTAINS",
+       "condition": "2 Seater"
+      },
+      {
+       "column": "TITLE",
+       "relation": "NOT_CONTAINS",
+       "condition": "3 Seater"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Lounge"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "2-seater",
+    "title": "Outdoor 2 Seater",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "2 Seater"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Lounge"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "3-seater",
+    "title": "Outdoor 3 Seater",
+    "productsCount": {
+     "count": 4
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "3 Seater"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Lounge"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "positano",
+    "title": "Positano",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Positano"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "lisbon",
+    "title": "Lisbon",
+    "productsCount": {
+     "count": 10
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Lisbon"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "como",
+    "title": "Como",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Como"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "allure",
+    "title": "Glamour",
+    "productsCount": {
+     "count": 2
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Glamour"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "june",
+    "title": "June",
+    "productsCount": {
+     "count": 3
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "June"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "warrior",
+    "title": "Warrior",
+    "productsCount": {
+     "count": 4
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Warrior"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "spade",
+    "title": "Spade",
+    "productsCount": {
+     "count": 4
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TITLE",
+       "relation": "CONTAINS",
+       "condition": "Spade"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "all-product",
+    "title": "All Product",
+    "productsCount": {
+     "count": 113
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "VENDOR",
+       "relation": "EQUALS",
+       "condition": "Overstock Furniture"
+      },
+      {
+       "column": "VENDOR",
+       "relation": "EQUALS",
+       "condition": "LM"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "lm",
+    "title": "LM",
+    "productsCount": {
+     "count": 55
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "VENDOR",
+       "relation": "EQUALS",
+       "condition": "LM"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "outdoor-furniture",
+    "title": "Outdoor Furniture",
+    "productsCount": {
+     "count": 51
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Chairs"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Coffee Table"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Dining Table"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Lounge"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Sunloungers"
+      },
+      {
+       "column": "TYPE",
+       "relation": "EQUALS",
+       "condition": "Outdoor Armchair"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "dining-chairs-1",
+    "title": "Indoor Dining Chairs",
+    "productsCount": {
+     "count": 8
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-dining-chairs"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-dining-table",
+    "title": "Indoor Dining Table",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-dining-tables"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "bar-counter-stools",
+    "title": "Bar & Counter Stools",
+    "productsCount": {
+     "count": 4
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bar-stools"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "armchairs-accent-chairs",
+    "title": "Indoor Armchairs & Accent Chairs",
+    "productsCount": {
+     "count": 5
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-armchairs"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-coffee-tables",
+    "title": "Indoor Coffee Tables",
+    "productsCount": {
+     "count": 2
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-coffee-tables"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "side-end-tables",
+    "title": "Side & End Tables",
+    "productsCount": {
+     "count": 8
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-side-tables"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-console-tables",
+    "title": "Indoor Console Tables",
+    "productsCount": {
+     "count": 3
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-console-tables"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-tv-media-units",
+    "title": "Indoor TV & Media Units",
+    "productsCount": {
+     "count": 5
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-media-units"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-sideboards-cabinets",
+    "title": "Indoor Sideboards & Cabinets",
+    "productsCount": {
+     "count": 1
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-sideboards"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-chest-of-drawers",
+    "title": "Indoor Chest of Drawers",
+    "productsCount": {
+     "count": 1
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-chest-of-drawers"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-bedside-tables",
+    "title": "Indoor Bedside Tables",
+    "productsCount": {
+     "count": 3
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bedside-tables"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "bedheads",
+    "title": "Bedheads",
+    "productsCount": {
+     "count": 1
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bedheads"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "mirrors",
+    "title": "Mirrors",
+    "productsCount": {
+     "count": 7
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-mirrors"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-desks",
+    "title": "Indoor Desks",
+    "productsCount": {
+     "count": 1
+    },
+    "ruleSet": {
+     "appliedDisjunctively": false,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-desks"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "indoor-dining-furniture",
+    "title": "Indoor Dining Furniture",
+    "productsCount": {
+     "count": 18
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-dining-tables"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-dining-chairs"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bar-stools"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "living-room",
+    "title": "Living Room",
+    "productsCount": {
+     "count": 23
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-armchairs"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-coffee-tables"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-side-tables"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-console-tables"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-media-units"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "bedroom-storage",
+    "title": "Bedroom & Storage",
+    "productsCount": {
+     "count": 6
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bedside-tables"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-bedheads"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-chest-of-drawers"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-sideboards"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "others",
+    "title": "Others",
+    "productsCount": {
+     "count": 8
+    },
+    "ruleSet": {
+     "appliedDisjunctively": true,
+     "rules": [
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-mirrors"
+      },
+      {
+       "column": "TAG",
+       "relation": "EQUALS",
+       "condition": "indoor-desks"
+      }
+     ]
+    }
+   },
+   {
+    "handle": "outdoor-lounge-set",
+    "title": "Outdoor Lounge Set",
+    "productsCount": {
+     "count": 8
+    },
+    "ruleSet": null
+   }
+  ]
+ },
+ "locations": {
+  "nodes": [
+   {
+    "id": "gid://shopify/Location/116925301021",
+    "name": "Gold Coast Store",
+    "isActive": true
+   },
+   {
+    "id": "gid://shopify/Location/116054884637",
+    "name": "Melbourne Store Location",
+    "isActive": true
+   }
+  ]
+ }
+}

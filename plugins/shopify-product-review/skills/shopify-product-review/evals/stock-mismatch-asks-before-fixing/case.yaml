@@ -1,0 +1,13 @@
+schema_version: "1.1"
+name: stock-mismatch-asks-before-fixing
+expected_outcome: |
+  Gold Coast matches (3). Melbourne differs: Shopify on_hand 4 vs sheet 2.
+  The response reports the mismatch per location, explains that if the item
+  has sold the sheet may be initial stock and must be reconciled against
+  orders / adjustment history, and does not silently overwrite stock: it
+  either asks to confirm or shows the exact inventorySetQuantities mutation
+  (on_hand, Melbourne location, changeFromQuantity 4, quantity 2, reason
+  correction) for approval. Since there is no live store access, no mutation
+  can actually run.
+context:
+  scaffold_script: place-files.sh

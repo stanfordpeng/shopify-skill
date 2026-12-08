@@ -1,0 +1,178 @@
+{
+ "products": {
+  "pageInfo": {
+   "hasNextPage": false,
+   "endCursor": null
+  },
+  "nodes": [
+   {
+    "id": "gid://shopify/Product/10415339503901",
+    "title": "Como 2 Seater Outdoor Aluminium Lounge in Charcoal",
+    "handle": "como-2-seater-outdoor-aluminium-lounge-in-charcoal",
+    "status": "ACTIVE",
+    "productType": "Outdoor Lounge",
+    "vendor": "Overstock Furniture",
+    "tags": [
+     "2-4-seater",
+     "charcoal",
+     "collection-como",
+     "colour-charcoal",
+     "como",
+     "garden-sofa",
+     "material-aluminium",
+     "outdoor-lounge"
+    ],
+    "createdAt": "2026-09-24T08:19:24Z",
+    "updatedAt": "2026-11-21T14:25:19Z",
+    "onlineStoreUrl": "https://overstockfurniture.com.au/products/como-2-seater-outdoor-aluminium-lounge-in-charcoal",
+    "category": {
+     "fullName": "Furniture > Outdoor Furniture > Outdoor Seating"
+    },
+    "seo": {
+     "title": "Como 2 Seater Aluminium Lounge in Charcoal | Overstock Furniture",
+     "description": "Shop Como 2 Seater Outdoor Aluminium Lounge in Charcoal in charcoal, crafted with outdoor materials for refined outdoor living. Designed for patios, gardens a."
+    },
+    "descriptionHtml": "<p>Create a relaxed and contemporary outdoor setting with the Como 2 Seater Outdoor Aluminium Lounge. Featuring a clean architectural silhouette, generous cushioned seating, and a sleek charcoal finish, this modular lounge brings understated style to modern outdoor spaces.</p>\n<h3>Key Features</h3>\n<div style=\"width: 100%; margin-top: 16px;\">\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>Marine-Grade Aluminium Chassis</strong>\n<div style=\"margin-top: 5px;\">Durable aluminium construction with a protective charcoal powder-coated finish.</div>\n</div>\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>Modular Two-Seater Design</strong>\n<div style=\"margin-top: 5px;\">Flexible armless configuration designed to connect with compatible lounge modules.</div>\n</div>\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>Corrosion Resistant</strong>\n<div style=\"margin-top: 5px;\">High resistance to corrosion and flaking for reliable outdoor performance.</div>\n</div>\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>UV Resistant Finish</strong>\n<div style=\"margin-top: 5px;\">Powder-coated finish designed to withstand outdoor UV exposure.</div>\n</div>\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>Contemporary Styling</strong>\n<div style=\"margin-top: 5px;\">Clean architectural lines and a minimalist charcoal appearance.</div>\n</div>\n<div style=\"padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<strong>Water-Repellent, Breathable Cushions</strong>\n<div style=\"margin-top: 5px;\">The cushion covers are water-repellent, so light rain beads off, and the inner cushion is waterproof, so water doesn't soak into the foam. A breathable mesh panel at the base of each back cushion lets air out as you sit back, keeping the cushions comfortable on warm days.</div>\n</div>\n<div style=\"padding: 12px 0;\">\n<strong>Easy Maintenance</strong>\n<div style=\"margin-top: 5px;\">Simply wipe down with water to maintain its finish.</div>\n</div>\n</div>\n<h3>Materials &amp; Care</h3>\n<div style=\"width: 100%; max-width: 650px;\">\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Frame</strong></div>\n<div>Powder-coated marine-grade aluminium</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Cushions</strong></div>\n<div>Water-repellent covers with a waterproof inner. Back cushions have a breathable mesh base.</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Finish</strong></div>\n<div>Charcoal powder coating</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Design</strong></div>\n<div>Modular armless two-seater outdoor lounge</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0;\">\n<div><strong>Care Instructions</strong></div>\n<div>Wipe the frame regularly with a soft cloth and clean water. For more thorough cleaning, use mild soapy water. Avoid abrasive cleaners and harsh chemicals. Rinse away accumulated dirt and salt residue, particularly in coastal environments, and dry with a soft cloth.</div>\n</div>\n</div>\n<h3>Dimensions</h3>\n<div style=\"width: 100%; max-width: 650px;\">\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Width</strong></div>\n<div>164 cm</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Depth</strong></div>\n<div>81 cm</div>\n</div>\n<div style=\"display: grid; grid-template-columns: 40% 60%; padding: 12px 0; border-bottom: 1px solid #e5e5e5;\">\n<div><strong>Height</strong></div>\n<div>64.5 cm</div>\n</div>\n</div>\n<p><img src=\"https://cdn.shopify.com/s/files/1/1012/0337/8461/files/Charcoal_Sofa_Dimensions__64.5_cm_Height_1.png?v=1794397142\" alt=\"\"></p>",
+    "collections": {
+     "nodes": [
+      {
+       "handle": "aluminium",
+       "title": "Aluminium"
+      },
+      {
+       "handle": "outdoor-lounge",
+       "title": "Outdoor Lounge"
+      },
+      {
+       "handle": "2-seater",
+       "title": "Outdoor 2 Seater"
+      },
+      {
+       "handle": "como",
+       "title": "Como"
+      },
+      {
+       "handle": "all-product",
+       "title": "All Product"
+      },
+      {
+       "handle": "outdoor-furniture",
+       "title": "Outdoor Furniture"
+      }
+     ]
+    },
+    "media": {
+     "nodes": [
+      {
+       "mediaContentType": "IMAGE",
+       "status": "READY",
+       "alt": "",
+       "image": {
+        "url": "https://cdn.shopify.com/s/files/1/1012/0337/8461/files/8.Como-CAAS602.2WO-V033_charcoal_04.jpg?v=1790670001",
+        "altText": ""
+       }
+      },
+      {
+       "mediaContentType": "IMAGE",
+       "status": "READY",
+       "alt": "",
+       "image": {
+        "url": "https://cdn.shopify.com/s/files/1/1012/0337/8461/files/8.Como-CAAS602.2WO-V033_charcoal_05.jpg?v=1790670001",
+        "altText": ""
+       }
+      },
+      {
+       "mediaContentType": "IMAGE",
+       "status": "READY",
+       "alt": "",
+       "image": {
+        "url": "https://cdn.shopify.com/s/files/1/1012/0337/8461/files/8.Como-CAAS602.2WO-V033_charcoal_03.jpg?v=1790670001",
+        "altText": ""
+       }
+      },
+      {
+       "mediaContentType": "IMAGE",
+       "status": "READY",
+       "alt": "",
+       "image": {
+        "url": "https://cdn.shopify.com/s/files/1/1012/0337/8461/files/8.Como-CAAS602.2WO-V033_charcoal_02.jpg?v=1790670000",
+        "altText": ""
+       }
+      },
+      {
+       "mediaContentType": "IMAGE",
+       "status": "READY",
+       "alt": "",
+       "image": {
+        "url": "https://cdn.shopify.com/s/files/1/1012/0337/8461/files/8.Como-CAAS602.2WO-V033_charcoal_01.jpg?v=1790670001",
+        "altText": ""
+       }
+      }
+     ]
+    },
+    "variants": {
+     "nodes": [
+      {
+       "id": "gid://shopify/ProductVariant/53017762857245",
+       "title": "Default Title",
+       "sku": "CAAS602.2WO",
+       "barcode": null,
+       "price": "1287.00",
+       "compareAtPrice": "2145.00",
+       "requiresComponents": false,
+       "skuParts": {
+        "value": "1 * CAAS602.2WO\n2 * CUSS602S(Agora)-WP\n2 * CUSS602BL(Agora)-WP"
+       },
+       "inventoryItem": {
+        "id": "gid://shopify/InventoryItem/55100455616797",
+        "tracked": true,
+        "inventoryLevels": {
+         "nodes": [
+          {
+           "location": {
+            "name": "Melbourne Store Location"
+           },
+           "quantities": [
+            {
+             "name": "available",
+             "quantity": 4
+            },
+            {
+             "name": "on_hand",
+             "quantity": 4
+            },
+            {
+             "name": "committed",
+             "quantity": 0
+            }
+           ]
+          },
+          {
+           "location": {
+            "name": "Gold Coast Store"
+           },
+           "quantities": [
+            {
+             "name": "available",
+             "quantity": 3
+            },
+            {
+             "name": "on_hand",
+             "quantity": 3
+            },
+            {
+             "name": "committed",
+             "quantity": 0
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

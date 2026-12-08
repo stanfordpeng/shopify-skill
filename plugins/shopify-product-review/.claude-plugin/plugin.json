@@ -1,0 +1,8 @@
+{
+  "name": "shopify-product-review",
+  "description": "Review Shopify product listings against a product listing SOP: type, vendor, tags, collections, SEO, description HTML, inventory per location and multi-part SKU metafields. Read-only by default via the Shopify CLI.",
+  "version": "1.0.0",
+  "author": {
+    "name": "stan"
+  }
+}
