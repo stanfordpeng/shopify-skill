@@ -1,0 +1,55 @@
+query ProductsForReview($query: String, $first: Int = 20, $after: String) {
+  products(first: $first, after: $after, query: $query) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      id
+      title
+      handle
+      status
+      productType
+      vendor
+      tags
+      createdAt
+      updatedAt
+      onlineStoreUrl
+      category { fullName }
+      seo { title description }
+      descriptionHtml
+      collections(first: 25) { nodes { handle title } }
+      metafields(first: 20, namespace: "custom") { nodes { key value } }
+      media(first: 30) {
+        nodes {
+          mediaContentType
+          status
+          alt
+          ... on MediaImage { image { url altText } }
+        }
+      }
+      variants(first: 20) {
+        nodes {
+          id
+          title
+          sku
+          barcode
+          price
+          compareAtPrice
+          requiresComponents
+          productVariantComponents(first: 8) {
+            nodes { quantity productVariant { id sku product { handle status } } }
+          }
+          skuParts: metafield(namespace: "custom", key: "sku_parts") { value }
+          inventoryItem {
+            id
+            tracked
+            inventoryLevels(first: 5) {
+              nodes {
+                location { name }
+                quantities(names: ["available", "on_hand", "committed"]) { name quantity }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

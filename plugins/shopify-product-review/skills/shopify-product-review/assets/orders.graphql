@@ -1,0 +1,15 @@
+query OrdersForSku($query: String!, $after: String) {
+  orders(first: 50, after: $after, query: $query, sortKey: CREATED_AT) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      name
+      createdAt
+      cancelledAt
+      displayFulfillmentStatus
+      lineItems(first: 50) {
+        nodes { sku quantity currentQuantity unfulfilledQuantity }
+      }
+      refunds { refundLineItems(first: 50) { nodes { quantity restockType lineItem { sku } } } }
+    }
+  }
+}

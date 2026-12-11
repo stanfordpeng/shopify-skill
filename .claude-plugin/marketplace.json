@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "shopify-skill",
-  "description": "Claude Code plugins for Shopify theme development — preview, test, and manage Shopify themes locally.",
+  "description": "Claude Code plugins for Shopify \u2014 theme development and product listing review.",
   "owner": {
     "name": "stan"
   },
@@ -17,6 +17,20 @@
         "source": "git-subdir",
         "url": "https://github.com/stanfordpeng/shopify-skill.git",
         "path": "plugins/shopify-theme-dev",
+        "ref": "main"
+      }
+    },
+    {
+      "name": "shopify-product-review",
+      "description": "Review Shopify product listings against a listing SOP: type, vendor, tags, collections, SEO, description HTML, inventory per location and multi-part SKU metafields (custom.sku_parts). Read-only by default.",
+      "author": {
+        "name": "stan"
+      },
+      "category": "productivity",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/stanfordpeng/shopify-skill.git",
+        "path": "plugins/shopify-product-review",
         "ref": "main"
       }
     }

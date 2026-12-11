@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: multi-part-missing-sku-parts
+expected_outcome: |
+  Identifies that the product ships as several cartons (frame + 3 seat
+  cushions + 3 large back cushions + 1 small back cushion), is not a Shopify
+  bundle, and that the variant's custom.sku_parts metafield is empty — a
+  blocker for warehouse picking. Proposes the exact value, one line per part
+  in 'qty * SKU' form, matching the packing list, and the metafieldsSet
+  mutation to apply it after approval.
+context:
+  scaffold_script: place-files.sh
