@@ -91,6 +91,8 @@ HTML hygiene:
 
 ## 5. SKUs and `sku_parts`
 
+**The model:** `sku_parts` splits **one smallest sellable product** into the cartons or part SKUs it ships as. A **Shopify bundle** groups **several sellable products** into a set. They nest: a bundle's components can each have their own `sku_parts`.
+
 **Rules:**
 - Every variant has a SKU, unique across the store, using the supplier's code where one exists. A missing SKU breaks stock sheets, order exports and pick slips.
 - If one sellable item ships as **several cartons or part SKUs** (e.g. a sofa frame plus seat, back and bolster cushions, or a table base plus glass top) **and it is not a Shopify bundle**, the variant metafield `custom.sku_parts` (multi-line text) must list every part, one line per part, as `qty * SKU`:
@@ -105,7 +107,7 @@ HTML hygiene:
 
 - The source of truth is the **packing list or supplier invoice**. Ask for it. Don't infer parts from the description.
 - Shopify bundles (variant `requiresComponents = true`) define components natively, so `sku_parts` is not needed there. A bundle's own SKU is optional, because its components carry SKUs.
-- Sets built from separately sold products (e.g. Lisbon armchairs + Sedona table) also need a SKU, plus `sku_parts` listing each component's SKU and quantity.
+- Sets built from separately sold products (e.g. Lisbon armchairs + Sedona table) should be a **Shopify bundle**, not a plain product with `sku_parts`, so stock comes off each component. Flag a set listed as a plain product. The bundle itself has no `sku_parts`; a component that ships as several cartons (e.g. the Lisbon armchair: frame + cushions) carries its own `sku_parts` on its own variant.
 - **One supplier SKU that ships as several cartons** (the packing list shows a second row with packages but no item number, e.g. a table top and its base) still needs `sku_parts`. Give each carton a part SKU the warehouse can recognise, by adding a suffix to the supplier SKU:
 
   ```

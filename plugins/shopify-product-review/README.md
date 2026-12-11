@@ -10,7 +10,7 @@ Claude Code plugin that reviews Shopify product listings before (or after) they 
 | Tags | Secondary info only (seats, series, material, colour, operational); lowercase-hyphenated; no prefixed duplicates; nothing that restates the type; aware of which tags drive smart collections |
 | Description | Standard structure (intro, What's Included, Key Features, Materials & Care, Dimensions); no broken images or links; facts match the title and packing list; not verbose |
 | SEO | Handle matches the title; SEO title and description present, within length, not truncated |
-| SKU & `sku_parts` | Every variant has a unique SKU; multi-part, non-bundle items have `custom.sku_parts` matching the packing list |
+| SKU & `sku_parts` | Every variant has a unique SKU; a product shipping as several cartons has `custom.sku_parts` matching the packing list; sets of sellable products are Shopify bundles |
 | Inventory | Matches the stock sheet **per location**; reconciled with orders when the product has sold; never assumed |
 | Media | At least one image, all ready, with alt text |
 
