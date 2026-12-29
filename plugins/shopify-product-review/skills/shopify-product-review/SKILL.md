@@ -47,8 +47,23 @@ Request write scopes (`write_products,write_inventory`) only later, if the user 
 Ask the user, in one message, for anything still unknown:
 
 1. **Which products?** For example: titles, handles, SKUs, a vendor or series ("all Como"), "created in the last 7 days", "everything in draft", or a collection.
-2. **Stock source.** Expected quantities per SKU (or title) and **per location**, typed in or as a CSV/XLSX file. If the store has more than one location (list them with the query in `references/graphql.md`), each quantity needs a location.
+2. **Stock source.** Expected quantities per SKU (or title) and **per location**, typed in or as a CSV/XLSX file. If the store has more than one location (list them with the query in `references/graphql.md`), each quantity needs a location. For a container check, ask for each container's documents (see "Supplier documents" below) and which location each container went to.
 3. **Packing list / supplier invoice**, if any product ships as several boxes or parts. This is the source of truth for `sku_parts`, "What's Included" and dimensions.
+
+### Supplier documents: PI vs. INV+PL
+
+The usual export trade flow produces two kinds of document. Know which one you have, and say which one each finding came from.
+
+| | **PI** (proforma invoice) | **INV+PL** (commercial invoice + packing list) |
+|---|---|---|
+| When | When the order is placed, before shipping. Used to confirm the order and collect the deposit. | After the container is loaded. Used for customs clearance at the destination port. |
+| Shows | What was **ordered**. The warehouse often reorganises it, with product images and lines grouped by SKU, so it's easier for a person to check. | What was **loaded and shipped**. |
+| Reliability | Can be incomplete or wrong. A container can carry several orders, and one PI may cover only one of them. | **Source of truth for stock.** |
+
+- **Check stock against the INV+PL.** Use its SKU tab, usually `INV`. Ask for it by container number, e.g. "the 26V207 INV+PL". If you only have a PI, say that stock can't be confirmed from it alone and ask for the INV+PL.
+- **Use the PI as a reading aid.** Its images and SKU grouping help a person match lines to products and cushions to frames. When the PI and the INV+PL disagree, the INV+PL wins. Report the gap, because staff may have stocked from the PI.
+- **One container can combine several orders.** The INV+PL labels each line with its order number, and follow-up orders are tagged 补单 ("supplementary order"). Expect PI and INV+PL totals to differ for this reason, and check every order on the invoice.
+- **Ignore lines that aren't stock,** such as `SPARE PART`, corner posts, stacking racks, and lines for another brand or site (e.g. an `OVERSTOCK` column on a GardenArt container).
 4. **Reference store** (optional). The SOP treats GardenArt as the model for types, tags and collections. If the user has access to another store that should serve as the model, use that one instead.
 
 If the user only wants part of the review (for example "just check the tags"), do just that part. Not every review needs every input.
@@ -94,7 +109,7 @@ Work through each product with the SOP open:
 - **Description accuracy.** Cross-check the title, description, dimensions, materials, colour and "What's Included" against each other and against the packing list or invoice. Mismatches between title and body (e.g. title says Charcoal, body says Grey; title says 3 Seater, dimensions are for a 2 seater) are the most damaging errors because customers act on them.
 - **Description quality.** Does it follow the section structure in SOP §4, and is it concise? Flag filler ("elevate your outdoor living experience…"), repeated sentences, and intros longer than about 120 words.
 - **sku_parts.** `sku_parts` is for one sellable product that ships as several cartons or part SKUs; grouping sellable products is a bundle's job. If the packing list shows several cartons or part SKUs for a product that isn't a Shopify bundle, every variant needs `custom.sku_parts` listing them as `qty * SKU`. Compare line by line with the packing list. If you have no packing list and the product looks multi-carton (a modular sofa with cushions, a table plus glass top), ask for one rather than guessing. See SOP §5.
-- **Reading supplier documents.** Formats vary by supplier, so read them rather than assume a layout. Things that commonly trip people up: the same SKU can appear on several lines (split across containers), so add them up. A row with packages but no item number usually belongs to the SKU above it (an extra carton, such as a table base). An inner quantity above 1 means one carton holds several units, so the carton size isn't the size of one product.
+- **Reading supplier documents.** Check stock against the INV+PL, not the PI (see Step 2). Formats vary by supplier and by file, so read them rather than assume a layout: find the header row (`ITEM NO.`, `FRAME`, `QTY`), because column positions shift between files. Things that commonly trip people up: the same SKU can appear on several lines (split across containers), so add them up. A row with packages but no item number usually belongs to the SKU above it (an extra carton, such as a table base). An inner quantity above 1 means one carton holds several units, so the carton size isn't the size of one product.
 - **Inventory reconciliation.** If the variant has orders, the stock the user gives you is usually the *initial* stock. Reconcile it with sales before calling it a mismatch (Step 5a).
 
 ### Step 5a — Stock vs. orders
