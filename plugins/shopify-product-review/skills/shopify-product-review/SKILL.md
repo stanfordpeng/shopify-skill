@@ -47,8 +47,23 @@ Request write scopes (`write_products,write_inventory`) only later, if the user 
 Ask the user, in one message, for anything still unknown:
 
 1. **Which products?** For example: titles, handles, SKUs, a vendor or series ("all Como"), "created in the last 7 days", "everything in draft", or a collection.
-2. **Stock source.** Expected quantities per SKU (or title) and **per location**, typed in or as a CSV/XLSX file. If the store has more than one location (list them with the query in `references/graphql.md`), each quantity needs a location.
+2. **Stock source.** Expected quantities per SKU (or title) and **per location**, typed in or as a CSV/XLSX file. If the store has more than one location (list them with the query in `references/graphql.md`), each quantity needs a location. For a container check, ask for each container's documents (see "Supplier documents" below) and which location each container went to.
 3. **Packing list / supplier invoice**, if any product ships as several boxes or parts. This is the source of truth for `sku_parts`, "What's Included" and dimensions.
+
+### Supplier documents: PI vs. INV+PL
+
+The usual export trade flow produces two kinds of document. Know which one you have, and say which one each finding came from.
+
+| | **PI** (proforma invoice) | **INV+PL** (commercial invoice + packing list) |
+|---|---|---|
+| When | When the order is placed, before shipping. Used to confirm the order and collect the deposit. | After the container is loaded. Used for customs clearance at the destination port. |
+| Shows | What was **ordered**. The warehouse often reorganises it, with product images and lines grouped by SKU, so it's easier for a person to check. | What was **loaded and shipped**. |
+| Reliability | Can be incomplete or wrong. A container can carry several orders, and one PI may cover only one of them. | **Source of truth for stock.** |
+
+- **Check stock against the INV+PL.** Use its SKU tab, usually `INV`. Ask for it by container number, e.g. "the 26V207 INV+PL". If you only have a PI, say that stock can't be confirmed from it alone and ask for the INV+PL.
+- **Use the PI as a reading aid.** Its images and SKU grouping help a person match lines to products and cushions to frames. When the PI and the INV+PL disagree, the INV+PL wins. Report the gap, because staff may have stocked from the PI.
+- **One container can combine several orders.** The INV+PL labels each line with its order number, and follow-up orders are tagged 补单 ("supplementary order"). Expect PI and INV+PL totals to differ for this reason, and check every order on the invoice.
+- **Ignore lines that aren't stock,** such as `SPARE PART`, corner posts, stacking racks, and lines for another brand or site (e.g. an `OVERSTOCK` column on a GardenArt container).
 4. **Reference store** (optional). The SOP treats GardenArt as the model for types, tags and collections. If the user has access to another store that should serve as the model, use that one instead.
 
 If the user only wants part of the review (for example "just check the tags"), do just that part. Not every review needs every input.
@@ -88,13 +103,13 @@ Treat the script's output as leads, not verdicts. For example, a "tag duplicates
 
 Work through each product with the SOP open:
 
-- **Taxonomy fit.** Is the product type the product's *primary function*, from the store's existing vocabulary? Is every tag a secondary attribute (seats, series, material, colour, or an operational tag) that feeds a collection or filter? See SOP §1–2.
+- **Taxonomy fit.** Is the product type the product's *primary function*, from the store's existing vocabulary, with no material, series or seat count in it? (The script catches materials and seat counts; check for series names yourself.) Is every tag a secondary attribute (seats, series, material, colour, or an operational tag) that feeds a collection or filter? See SOP §1–2.
 - **Collections.** Compare each product with the store's collection rules in the conventions snapshot. Rules can use type, tags, title or **metafields** (`custom.*`, fetched per product). Will the product land in the collections a customer would expect (function, material, seat range, series), and stay out of the wrong ones? Look for fields a rule needs that are empty or wrong (a sling chair with `material` = rope), and for manual series collections it's missing from. Say what the customer would see, e.g. "not in Outdoor Tables".
 - **Bundles.** A set of separately sold products should be a Shopify bundle; flag one listed as a plain product. For a Shopify bundle, check the components (`productVariantComponents`): the description should mention every component, and stock lives on the components. Multi-carton components need their own `sku_parts`; the bundle doesn't. Hidden component products can hold the "clean" handle, so check before suggesting a handle change.
 - **Description accuracy.** Cross-check the title, description, dimensions, materials, colour and "What's Included" against each other and against the packing list or invoice. Mismatches between title and body (e.g. title says Charcoal, body says Grey; title says 3 Seater, dimensions are for a 2 seater) are the most damaging errors because customers act on them.
 - **Description quality.** Does it follow the section structure in SOP §4, and is it concise? Flag filler ("elevate your outdoor living experience…"), repeated sentences, and intros longer than about 120 words.
 - **sku_parts.** `sku_parts` is for one sellable product that ships as several cartons or part SKUs; grouping sellable products is a bundle's job. If the packing list shows several cartons or part SKUs for a product that isn't a Shopify bundle, every variant needs `custom.sku_parts` listing them as `qty * SKU`. Compare line by line with the packing list. If you have no packing list and the product looks multi-carton (a modular sofa with cushions, a table plus glass top), ask for one rather than guessing. See SOP §5.
-- **Reading supplier documents.** Formats vary by supplier, so read them rather than assume a layout. Things that commonly trip people up: the same SKU can appear on several lines (split across containers), so add them up. A row with packages but no item number usually belongs to the SKU above it (an extra carton, such as a table base). An inner quantity above 1 means one carton holds several units, so the carton size isn't the size of one product.
+- **Reading supplier documents.** Check stock against the INV+PL, not the PI (see Step 2). Formats vary by supplier and by file, so read them rather than assume a layout: find the header row (`ITEM NO.`, `FRAME`, `QTY`), because column positions shift between files. Things that commonly trip people up: the same SKU can appear on several lines (split across containers), so add them up. A row with packages but no item number usually belongs to the SKU above it (an extra carton, such as a table base). An inner quantity above 1 means one carton holds several units, so the carton size isn't the size of one product.
 - **Inventory reconciliation.** If the variant has orders, the stock the user gives you is usually the *initial* stock. Reconcile it with sales before calling it a mismatch (Step 5a).
 
 ### Step 5a — Stock vs. orders
@@ -151,8 +166,10 @@ One possible shape for a batch review, mixing common issues with per-product not
 
 Severity guide:
 - **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image.
-- **Should fix**: tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description not following the template.
+- **Should fix**: a material, series or seat count in the product type (`Outdoor Wicker Sofa`; type is function only, SOP §1), tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description not following the template.
 - **Suggestion**: copy polish, verbosity, nice-to-have metadata (barcode, standard category).
+
+When a product type breaks the function-only rule on most of a batch, put it in the summary and the fix-first list. Name the rule it breaks, and show each current type next to its correct type.
 
 The script rates by what's live. When the user is about to publish drafts, judge them as if they were live: a draft with no images is then a blocker.
 
