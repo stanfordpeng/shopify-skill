@@ -94,7 +94,10 @@ HTML hygiene:
 **The model:** `sku_parts` splits **one smallest sellable product** into the cartons or part SKUs it ships as. A **Shopify bundle** groups **several sellable products** into a set. They nest: a bundle's components can each have their own `sku_parts`.
 
 **Rules:**
-- Every variant has a SKU, unique across the store, using the supplier's code where one exists. A missing SKU breaks stock sheets, order exports and pick slips.
+- Every variant has a SKU. A missing SKU breaks stock sheets, order exports and pick slips.
+- **Never modify a supplier's SKU.** Copy it exactly as it appears on the supplier document. Don't add a colour suffix, shorten it or reformat it, and don't suggest doing so: a changed SKU no longer matches the packing list, so every later stock check fails.
+- **Two colours of one product may share a SKU.** Suppliers often give one SKU to every colour (`CARS648.3U` is both the brown and the grey Canyon 3 Seater). That's not an error. The colour in the product title tells them apart, so the title must name it.
+- A SKU shared by products that *don't* differ only by colour is still a problem: a wrong SKU, a duplicate listing, or a title missing its colour. Check the supplier document, then correct the listing.
 - If one sellable item ships as **several cartons or part SKUs** (e.g. a sofa frame plus seat, back and bolster cushions, or a table base plus glass top) **and it is not a Shopify bundle**, the variant metafield `custom.sku_parts` (multi-line text) must list every part, one line per part, as `qty * SKU`:
 
   ```
@@ -108,7 +111,7 @@ HTML hygiene:
 - The source of truth is the **packing list or supplier invoice**. Ask for it. Don't infer parts from the description.
 - Shopify bundles (variant `requiresComponents = true`) define components natively, so `sku_parts` is not needed there. A bundle's own SKU is optional, because its components carry SKUs.
 - Sets built from separately sold products (e.g. Lisbon armchairs + Sedona table) should be a **Shopify bundle**, not a plain product with `sku_parts`, so stock comes off each component. Flag a set listed as a plain product. The bundle itself has no `sku_parts`; a component that ships as several cartons (e.g. the Lisbon armchair: frame + cushions) carries its own `sku_parts` on its own variant.
-- **One supplier SKU that ships as several cartons** (the packing list shows a second row with packages but no item number, e.g. a table top and its base) still needs `sku_parts`. Give each carton a part SKU the warehouse can recognise, by adding a suffix to the supplier SKU:
+- **One supplier SKU that ships as several cartons** (the packing list shows a second row with packages but no item number, e.g. a table top and its base) still needs `sku_parts`. Give each carton a part SKU the warehouse can recognise, by adding a suffix to the supplier SKU. These labels exist only inside `sku_parts`; the product's own SKU stays as the supplier wrote it:
 
   ```
   1 * TAGC202.T24-DBB-TOP
@@ -156,7 +159,7 @@ HTML hygiene:
 - [ ] Tags / metafields: only seats / series / material / (colour) / operational, lowercase, nothing restating the type; every field a collection rule uses is filled in
 - [ ] Standard product category set
 - [ ] Description follows the template; facts match the title and packing list; all images and links load
-- [ ] Every variant has a unique SKU; multi-part items have `custom.sku_parts` matching the packing list
+- [ ] Every variant has the supplier's exact SKU; colours sharing a SKU are named in their titles; multi-part items have `custom.sku_parts` matching the packing list
 - [ ] Inventory tracked and correct per location
 - [ ] Handle matches the title; SEO title and description present, within length, complete
 - [ ] Images present, with alt text

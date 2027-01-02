@@ -44,6 +44,13 @@ MATERIAL_WORDS = {
     "steel", "metal", "marble", "concrete",
 }
 SEAT_COUNT_RE = re.compile(r"\b\d+(?:\s*-\s*\d+)?[\s-]*seat(?:er|ers|s)?\b", re.I)
+# Colours can share one supplier SKU; the title tells them apart (SOP §5).
+COLOUR_WORDS = {
+    "white", "black", "grey", "charcoal", "silver", "brown", "beige", "champagne", "coffee",
+    "cream", "ivory", "natural", "sand", "dune", "taupe", "blue", "navy", "green", "olive",
+    "red", "orange", "yellow", "pink", "gold", "golden", "crown", "bronze", "driftwood",
+    "dark", "light",
+}
 PLACEHOLDER_RE = re.compile(r"\b(lorem|ipsum|tbc|tbd|xxx+|placeholder|todo)\b", re.I)
 # Template sections (SOP §4). A section counts if it's a heading or a "Label:" line.
 SECTIONS = {
@@ -60,6 +67,28 @@ INTRO_WORDS_MAX = 150
 
 
 # ---------------------------------------------------------------- helpers
+def title_words(text: str) -> list[str]:
+    return ["grey" if w == "gray" else w for w in re.findall(r"[a-z0-9]+", (text or "").lower())]
+
+
+def colours(text: str) -> frozenset:
+    return frozenset(w for w in title_words(text) if w in COLOUR_WORDS)
+
+
+def without_colours(text: str) -> tuple:
+    return tuple(w for w in title_words(text) if w not in COLOUR_WORDS)
+
+
+def full_title(p: dict, v: dict) -> str:
+    return p["title"] if v["title"] == "Default Title" else f"{p['title']} - {v['title']}"
+
+
+def differ_only_by_colour(titles: list[str]) -> bool:
+    """Same product in different colours: every title names its own colour and is otherwise equal."""
+    cols = [colours(t) for t in titles]
+    return all(cols) and len(set(cols)) == len(cols) and len({without_colours(t) for t in titles}) == 1
+
+
 def slugify(title: str) -> str:
     s = title.lower().replace("&", " ").replace("×", " x ")
     s = re.sub(r"[^a-z0-9]+", "-", s)
@@ -181,6 +210,7 @@ def read_stock(path: str) -> list[dict]:
             "sku": pick(r, "sku", "variant sku", "variant_sku", "code"),
             "title": pick(r, "title", "name", "product", "product name", "product_name"),
             "location": pick(r, "location", "store", "warehouse"),
+            "colour": pick(r, "colour", "color"),
             "quantity": pick(r, "quantity", "qty", "stock", "on hand", "on_hand"),
         })
     return out
@@ -225,7 +255,11 @@ class Auditor:
 
     def audit(self, products):
         results = []
-        sku_count = Counter(v["sku"] for p in products for v in p["variants"]["nodes"] if v.get("sku"))
+        sku_titles = defaultdict(list)
+        for p in products:
+            for v in p["variants"]["nodes"]:
+                if (v.get("sku") or "").strip():
+                    sku_titles[v["sku"].strip()].append(full_title(p, v))
         for p in products:
             f = []
             f += self.check_core(p)
@@ -233,7 +267,7 @@ class Auditor:
             f += self.check_seo(p)
             f += self.check_description(p)
             f += self.check_media(p)
-            f += self.check_variants(p, sku_count)
+            f += self.check_variants(p, sku_titles)
             results.append({
                 "id": p["id"], "title": p["title"], "handle": p["handle"], "status": p.get("status"),
                 "admin_url": self.admin_url(p["id"]), "storefront_url": p.get("onlineStoreUrl"),
@@ -459,7 +493,7 @@ class Auditor:
                                "Alt = product + colour + view"))
         return f
 
-    def check_variants(self, p, sku_count):
+    def check_variants(self, p, sku_titles):
         f = []
         for v in p["variants"]["nodes"]:
             label = "" if v["title"] == "Default Title" else f" [{v['title']}]"
@@ -470,9 +504,11 @@ class Auditor:
             elif not sku:
                 f.append(self.find("blocker", "sku", f"Variant{label} has no SKU",
                                    "Add the supplier SKU (needed for stock sheets & picking)"))
-            elif sku_count[sku] > 1:
-                f.append(self.find("blocker", "sku", f"SKU '{sku}' used by {sku_count[sku]} variants in this batch",
-                                   "SKUs must be unique"))
+            elif len(sku_titles[sku]) > 1 and not differ_only_by_colour(sku_titles[sku]):
+                f.append(self.find("blocker", "sku",
+                                   f"SKU '{sku}' used by {len(sku_titles[sku])} variants that don't differ only by colour",
+                                   "Check the supplier document for a wrong SKU, a duplicate listing or a title missing "
+                                   "its colour. Never alter the supplier's SKU to make it unique"))
             inv = v.get("inventoryItem") or {}
             if inv and not inv.get("tracked"):
                 f.append(self.find("should-fix", "inventory", f"Variant{label} inventory not tracked",
@@ -501,11 +537,31 @@ class Auditor:
         return f
 
     # ------------------------------------------------------------ stock
+    def pick_by_colour(self, row, cands):
+        """One supplier SKU can cover several colours: match the row on SKU + colour. Returns (hit, reason)."""
+        def title(c):
+            p, v = c
+            # A bundle component only carries its product handle, which includes the colour.
+            return full_title(p, v) if "inventoryItem" in v else v["product"]["handle"]
+        want = colours(row["colour"]) or colours(row["title"])
+        if len(cands) == 1:
+            have = colours(title(cands[0]))
+            if want and have and not want & have:
+                return None, f"in {'/'.join(sorted(want))}: only found in {'/'.join(sorted(have))}"
+            return cands[0], ""
+        if want:
+            exact = [c for c in cands if colours(title(c)) == want]
+            close = exact or [c for c in cands if colours(title(c)) & want]
+            if len(close) == 1:
+                return close[0], ""
+        return None, (f"is shared by {len(cands)} products: {[title(c) for c in cands]} — "
+                      "add a colour column to the stock sheet, or ask which colour this row is")
+
     def audit_stock(self, products, rows, results):
         by_id = {r["id"]: r for r in results}
         locations = sorted({lvl["location"]["name"] for p in products for v in p["variants"]["nodes"]
                             for lvl in ((v.get("inventoryItem") or {}).get("inventoryLevels") or {}).get("nodes", [])})
-        by_sku, by_title = {}, defaultdict(list)
+        by_sku, by_title = defaultdict(dict), defaultdict(list)  # sku -> {variant id: (p, v)}
         stocked = []  # (product, variant-like) pairs that should have a stock row
         for p in products:
             for v in p["variants"]["nodes"]:
@@ -515,12 +571,12 @@ class Auditor:
                     for c in comps:
                         cv = dict(c["productVariant"], title=f"component of {v.get('sku') or p['title']}")
                         if cv.get("sku"):
-                            by_sku[cv["sku"].strip().lower()] = (p, cv)
+                            by_sku[cv["sku"].strip().lower()].setdefault(cv["id"], (p, cv))
                             stocked.append((p, cv))
                     continue
                 stocked.append((p, v))
                 if v.get("sku"):
-                    by_sku[v["sku"].strip().lower()] = (p, v)
+                    by_sku[v["sku"].strip().lower()][v["id"]] = (p, v)
                 name = p["title"] if v["title"] == "Default Title" else f"{p['title']} - {v['title']}"
                 by_title[name.strip().lower()].append((p, v))
                 by_title[p["title"].strip().lower()].append((p, v))
@@ -528,7 +584,13 @@ class Auditor:
         for r in rows:
             hit = None
             if r["sku"] and r["sku"].lower() in by_sku:
-                hit = by_sku[r["sku"].lower()]
+                cands = list(by_sku[r["sku"].lower()].values())
+                hit, why = self.pick_by_colour(r, cands)
+                if not hit:
+                    unmatched.append(f"row {r['row']}: {r['sku']} {why}")
+                    if len(cands) > 1:  # already asked about these; don't also report "no stock row"
+                        matched_ids.update(v["id"] for _, v in cands)
+                    continue
             elif r["title"]:
                 cands = by_title.get(r["title"].lower(), [])
                 uniq = {v["id"]: (p, v) for p, v in cands}
