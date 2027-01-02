@@ -103,7 +103,7 @@ Treat the script's output as leads, not verdicts. For example, a "tag duplicates
 
 Work through each product with the SOP open:
 
-- **Taxonomy fit.** Is the product type the product's *primary function*, from the store's existing vocabulary? Is every tag a secondary attribute (seats, series, material, colour, or an operational tag) that feeds a collection or filter? See SOP §1–2.
+- **Taxonomy fit.** Is the product type the product's *primary function*, from the store's existing vocabulary, with no material, series or seat count in it? (The script catches materials and seat counts; check for series names yourself.) Is every tag a secondary attribute (seats, series, material, colour, or an operational tag) that feeds a collection or filter? See SOP §1–2.
 - **Collections.** Compare each product with the store's collection rules in the conventions snapshot. Rules can use type, tags, title or **metafields** (`custom.*`, fetched per product). Will the product land in the collections a customer would expect (function, material, seat range, series), and stay out of the wrong ones? Look for fields a rule needs that are empty or wrong (a sling chair with `material` = rope), and for manual series collections it's missing from. Say what the customer would see, e.g. "not in Outdoor Tables".
 - **Bundles.** A set of separately sold products should be a Shopify bundle; flag one listed as a plain product. For a Shopify bundle, check the components (`productVariantComponents`): the description should mention every component, and stock lives on the components. Multi-carton components need their own `sku_parts`; the bundle doesn't. Hidden component products can hold the "clean" handle, so check before suggesting a handle change.
 - **Description accuracy.** Cross-check the title, description, dimensions, materials, colour and "What's Included" against each other and against the packing list or invoice. Mismatches between title and body (e.g. title says Charcoal, body says Grey; title says 3 Seater, dimensions are for a 2 seater) are the most damaging errors because customers act on them.
@@ -166,8 +166,10 @@ One possible shape for a batch review, mixing common issues with per-product not
 
 Severity guide:
 - **Blocker**: wrong stock, missing or wrong `sku_parts` on a multi-part item, broken description image, title and description contradicting each other, missing product type or vendor, an active product with no image.
-- **Should fix**: tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description not following the template.
+- **Should fix**: a material, series or seat count in the product type (`Outdoor Wicker Sofa`; type is function only, SOP §1), tag hygiene, inconsistent vendor or type casing, product missing from the collections it belongs in, handle or SEO mismatch, dead links, missing alt text, description not following the template.
 - **Suggestion**: copy polish, verbosity, nice-to-have metadata (barcode, standard category).
+
+When a product type breaks the function-only rule on most of a batch, put it in the summary and the fix-first list. Name the rule it breaks, and show each current type next to its correct type.
 
 The script rates by what's live. When the user is about to publish drafts, judge them as if they were live: a draft with no images is then a blocker.
 

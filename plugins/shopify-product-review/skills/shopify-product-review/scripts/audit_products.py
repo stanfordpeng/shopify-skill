@@ -37,6 +37,13 @@ TYPE_WORDS = {
     "set", "sets", "dining", "coffee", "stool", "stools", "bench", "daybed",
 }
 TYPE_QUALIFIERS = {"outdoor", "indoor", "garden", "sun", "dining", "lounge", "coffee"}
+# Product type is function only (SOP §1). Materials and seat counts belong in tags/metafields.
+MATERIAL_WORDS = {
+    "wicker", "rattan", "aluminium", "aluminum", "alu", "teak", "rope", "ceramic", "stone",
+    "glass", "sling", "textilene", "olefin", "fabric", "leather", "timber", "wood", "wooden",
+    "steel", "metal", "marble", "concrete",
+}
+SEAT_COUNT_RE = re.compile(r"\b\d+(?:\s*-\s*\d+)?[\s-]*seat(?:er|ers|s)?\b", re.I)
 PLACEHOLDER_RE = re.compile(r"\b(lorem|ipsum|tbc|tbd|xxx+|placeholder|todo)\b", re.I)
 # Template sections (SOP §4). A section counts if it's a heading or a "Label:" line.
 SECTIONS = {
@@ -242,6 +249,13 @@ class Auditor:
         if not ptype:
             f.append(self.find("blocker", "productType", "Product type is empty",
                                "Set the primary-function type from the store's controlled list"))
+        not_function = [w for w in re.findall(r"[A-Za-z]+", ptype) if w.lower() in MATERIAL_WORDS]
+        not_function += SEAT_COUNT_RE.findall(ptype)
+        if not_function:
+            f.append(self.find("should-fix", "productType",
+                               f"Type '{ptype}' contains a material or seat count: {not_function}",
+                               "Type is function only: use the store's existing function type, and keep the "
+                               "material/seats in a tag or metafield"))
         if not vendor.strip():
             f.append(self.find("blocker", "vendor", "Vendor is empty", "Set the brand vendor"))
         elif vendor != vendor.strip() or "  " in vendor:
