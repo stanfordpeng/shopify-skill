@@ -14,6 +14,7 @@ Guiding principles:
 
 - **Read-only by default.** Reviewing never changes the store. Write changes only after the user approves a specific list of fixes (Step 7).
 - **Never assume stock or part lists.** Inventory and `sku_parts` drive what the warehouse picks and what customers can buy. If a number or part is unclear, ask. A wrong guess is worse than a question.
+- **Never modify supplier SKUs.** Keep them exactly as the supplier wrote them, and never propose a suffix or a new format. Colours of one product can share a SKU, because the title names the colour (SOP §5).
 - **Learn the store's conventions; don't invent them.** Each store has its own vocabulary of types, tags and collections. Check against that (and the SOP), and propose new values only as suggestions.
 - **Concise metadata, detailed descriptions.** Types, tags, vendor and SKUs should be minimal and consistent, which makes collections and menus easy to manage. The customer-facing description should be complete and accurate, not padded.
 
@@ -61,6 +62,7 @@ The usual export trade flow produces two kinds of document. Know which one you h
 | Reliability | Can be incomplete or wrong. A container can carry several orders, and one PI may cover only one of them. | **Source of truth for stock.** |
 
 - **Check stock against the INV+PL.** Use its SKU tab, usually `INV`. Ask for it by container number, e.g. "the 26V207 INV+PL". If you only have a PI, say that stock can't be confirmed from it alone and ask for the INV+PL.
+- **Match on SKU plus colour.** One SKU can cover several colours, each on its own line. Put the frame or wicker colour from the document in a `colour` column of the stock sheet, so the script compares each colour with its own product. If a line's colour is unclear, ask.
 - **Use the PI as a reading aid.** Its images and SKU grouping help a person match lines to products and cushions to frames. When the PI and the INV+PL disagree, the INV+PL wins. Report the gap, because staff may have stocked from the PI.
 - **One container can combine several orders.** The INV+PL labels each line with its order number, and follow-up orders are tagged 补单 ("supplementary order"). Expect PI and INV+PL totals to differ for this reason, and check every order on the invoice.
 - **Ignore lines that aren't stock,** such as `SPARE PART`, corner posts, stacking racks, and lines for another brand or site (e.g. an `OVERSTOCK` column on a GardenArt container).
